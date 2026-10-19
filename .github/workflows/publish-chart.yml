@@ -1,0 +1,93 @@
+# THE CANONICAL PUBLIC CHART PUBLICATION PATH — ghcr.io/zenmesh/charts/zen-cleaner
+#
+# The chart is published as an OCI artifact so a stranger can install it with
+# no index server, no gh-pages branch and no extra hosting:
+#
+#   helm install zen-cleaner oci://ghcr.io/zenmesh/charts/zen-cleaner \
+#     --version 0.1.1 --namespace zen-cleaner-system --create-namespace
+#
+# This uses the BUILT-IN GITHUB_TOKEN (packages:write) — no external registry
+# credential, no personal token, no token proliferation. The image publication
+# path (release-image.yml) works the same way.
+#
+# WHY A WORKFLOW RATHER THAN A LOCAL PUSH: a local push would need a personal
+# credential on this machine. The built-in token keeps the whole release path
+# credential-free from the maintainer's side, which is the property this
+# repository is meant to demonstrate.
+name: Publish Helm Chart
+
+on:
+  # Chart version bumps land on main; publish when the chart actually changes
+  # so an unrelated commit does not republish an unchanged version.
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/helm/zen-cleaner/**'
+  # The chart is versioned independently of the image tag, so the release
+  # flow can publish a chart without an image rebuild.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Chart version to publish (must exist under deploy/helm/zen-cleaner)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to ghcr.io (built-in GITHUB_TOKEN)
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Resolve the chart directory and verify version uniqueness
+        id: chart
+        run: |
+          set -euo pipefail
+          CHART_DIR=deploy/helm/zen-cleaner
+          VERSION="$(helm show chart "$CHART_DIR" | awk '/^version:/{print $2}' | tr -d '"')"
+          APP_VERSION="$(helm show chart "$CHART_DIR" | awk '/^appVersion:/{print $2}' | tr -d '"')"
+          if [ -n "${{ inputs.version }}" ] && [ "${{ inputs.version }}" != "$VERSION" ]; then
+            echo "::error::requested version ${{ inputs.version }} does not match Chart.yaml version $VERSION"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+
+          # VERSION UNIQUENESS: a published chart version is immutable. If this
+          # tag already exists we stop rather than silently replacing it.
+          if helm show chart "oci://ghcr.io/zenmesh/charts/zen-cleaner" --version "$VERSION" >/dev/null 2>&1; then
+            echo "::error::chart version $VERSION is already published; bump Chart.yaml version instead of republishing"
+            exit 1
+          fi
+          echo "version $VERSION is not yet published"
+
+      - name: Package and push the chart (failure is visible)
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.chart.outputs.version }}"
+          helm package deploy/helm/zen-cleaner --version "$VERSION" --app-version "${{ steps.chart.outputs.app_version }}" -d /tmp/chart
+          ls -la /tmp/chart
+          helm push "/tmp/chart/zen-cleaner-$VERSION.tgz" oci://ghcr.io/zenmesh/charts
+
+      - name: Verify the published chart and record its digest
+        env:
+          CHART_VERSION: ${{ steps.chart.outputs.version }}
+        run: |
+          set -euo pipefail
+          helm show chart "oci://ghcr.io/zenmesh/charts/zen-cleaner" --version "$CHART_VERSION"
+          echo "Published: oci://ghcr.io/zenmesh/charts/zen-cleaner --version $CHART_VERSION"
