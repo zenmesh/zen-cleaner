@@ -33,7 +33,7 @@
 # A future bump must re-verify the base OS (cat /etc/os-release) and not
 # just the Go version. This is also why the release path is not merely a
 # version bump.
-FROM golang@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666 AS builder
 
 WORKDIR /build
 
