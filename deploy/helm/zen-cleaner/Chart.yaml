@@ -2,8 +2,8 @@ apiVersion: v2
 name: zen-cleaner
 description: Zen Cleaner - declarative Kubernetes garbage collection controller (policy-driven, dry-run first, default-deny RBAC)
 type: application
-version: 0.1.20
-appVersion: "0.1.20"
+version: 0.1.21
+appVersion: "0.1.21"
 # Truthful, public project metadata. No HA/SOC2/production-qualification claim
 # is made: this is a 0.x community project (see RELEASING.md).
 home: https://github.com/zenmesh/zen-cleaner
@@ -23,6 +23,10 @@ keywords:
 annotations:
   # Artifact Hub annotation (https://artifacthub.io/docs/topics/annotations/helm/)
   artifacthub.io/changes: |
+    - kind: changed
+      description: Release 0.1.21: dependency refresh — k8s.io/client-go v0.37.3, controller-runtime v0.25.3, golang.org/x/text v0.44.0, golang.org/x/mod v0.43.0.
+    - kind: changed
+      description: Builder image digest refreshed (same pinned golang:1.27.4-alpine3.24 variant).
     - kind: added
       description: Release 0.1.2: published OCI chart, digest-bound image and dependency updates.
     - kind: changed

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.21] — 2026-12-05
+
+### Dependencies
+
+- **k8s.io/client-go v0.37.2 → v0.37.3** (#99), with k8s.io/api and k8s.io/apimachinery at v0.37.3.
+- **sigs.k8s.io/controller-runtime v0.25.2 → v0.25.3** (#95).
+- **golang.org/x/text v0.43.0 → v0.44.0** (#93) and **golang.org/x/mod v0.42.0 → v0.43.0** (#92).
+- Builder image digest refreshed to the current `golang:1.27.4-alpine3.24` pin (#96) — same variant, current digest.
+
+No behavior changes in this release; it packages the accumulated dependency refreshes since 0.1.20.
+
 ## [0.1.20] — 2026-11-11
 
 ### Fixed (deletion safety — upgrade before enabling deletes)
