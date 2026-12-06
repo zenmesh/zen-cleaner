@@ -17,7 +17,7 @@ indexes), e.g.:
 
 ```bash
 helm upgrade --install zen-cleaner \
-  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.20 \
+  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.21 \
   --namespace zen-cleaner-system --create-namespace \
   --set rbac.targetKinds[0].group=batch --set rbac.targetKinds[0].resource=jobs \
   --set-string rbac.targetKinds[1].group= --set-string rbac.targetKinds[1].resource=configmaps \

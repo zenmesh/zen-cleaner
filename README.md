@@ -22,7 +22,7 @@ require Zen Mesh (or any hosted service).
 
 ![Zen Cleaner demo — real screen recording: a ZenCleanerPolicy is applied in dry-run, candidates are reported, deletion is enabled, and the two expired temp ConfigMaps disappear while the keeper object and kube-system stay untouched](docs/assets/zen-cleaner-demo.gif)
 *Real screen recording (~18s demonstration + 3s end card, with the reconcile wait cut): disposable cluster,
-published `0.1.20` chart and image, typed commands with live outputs — the expired temp
+published `0.1.21` chart and image, typed commands with live outputs — the expired temp
 ConfigMaps are removed and everything else survives.*
 
 ## Quick start
@@ -33,7 +33,7 @@ policy below targets ConfigMaps; Jobs are the other default-validated kind):
 
 ```bash
 helm upgrade --install zen-cleaner \
-  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.20 \
+  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.21 \
   --namespace zen-cleaner-system --create-namespace \
   --set rbac.targetKinds[0].group=batch --set rbac.targetKinds[0].resource=jobs \
   --set-string rbac.targetKinds[1].group= --set-string rbac.targetKinds[1].resource=configmaps \
