@@ -19,6 +19,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write # keyless Sigstore signing (cosign sign --yes)
     outputs:
       version: ${{ steps.version.outputs.version }}
       digest: ${{ steps.build.outputs.digest }}
@@ -84,6 +85,20 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           docker buildx imagetools inspect "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
           echo "Image: ghcr.io/zenmesh/zen-cleaner@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+      - name: Sign the published image (keyless, by digest)
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
+          # fail the release if the signature did not land in the registry
+          cosign verify \
+            --certificate-identity-regexp '^https://github\\.com/zenmesh/zen-cleaner/' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
+          echo "Signed (keyless): ghcr.io/zenmesh/zen-cleaner@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
 
   chart:
     needs: image
@@ -92,6 +107,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      id-token: write # keyless Sigstore attestation (cosign attest --yes)
     env:
       VERSION: ${{ needs.image.outputs.version }}
       IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
@@ -104,6 +120,14 @@ jobs:
       - uses: azure/setup-helm@v5
         with:
           version: v3.16.3
+      - uses: sigstore/cosign-installer@v3
+      - name: Generate SPDX SBOM of the released image
+        uses: anchore/sbom-action@v0
+        with:
+          image: "registry:ghcr.io/zenmesh/zen-cleaner@${{ needs.image.outputs.digest }}"
+          format: spdx-json
+          output-file: /tmp/sbom.spdx.json
+          upload-artifact: false
       - name: Bind chart to the exact published image
         run: |
           set -euo pipefail
@@ -128,6 +152,14 @@ jobs:
           helm push "/tmp/chart-out/zen-cleaner-$VERSION.tgz" oci://ghcr.io/zenmesh/charts
           cd /tmp/chart-out
           sha256sum "zen-cleaner-$VERSION.tgz" > "zen-cleaner-$VERSION.tgz.sha256"
+      - name: Attest the SBOM to the image (keyless)
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          test -s /tmp/sbom.spdx.json
+          cosign attest --yes --predicate /tmp/sbom.spdx.json --type spdxjson \
+            "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
       - name: Build the public HTTP chart repository index
         run: |
           set -euo pipefail
@@ -164,6 +196,6 @@ jobs:
               gh release create "$RELEASE_TAG" --verify-tag --title "Zen Cleaner $VERSION" --notes-file /tmp/notes.md
             fi
           fi
-          gh release upload "$RELEASE_TAG" "/tmp/chart-out/zen-cleaner-$VERSION.tgz" "/tmp/chart-out/zen-cleaner-$VERSION.tgz.sha256" /tmp/chart-out/index.yaml /tmp/chart-out/artifacthub-repo.yml
+          gh release upload "$RELEASE_TAG" "/tmp/chart-out/zen-cleaner-$VERSION.tgz" "/tmp/chart-out/zen-cleaner-$VERSION.tgz.sha256" /tmp/chart-out/index.yaml /tmp/chart-out/artifacthub-repo.yml /tmp/sbom.spdx.json
           echo "Public Helm repository: https://github.com/$GITHUB_REPOSITORY/releases/latest/download" >> "$GITHUB_STEP_SUMMARY"
           echo "Chart: oci://ghcr.io/zenmesh/charts/zen-cleaner version $VERSION" >> "$GITHUB_STEP_SUMMARY"

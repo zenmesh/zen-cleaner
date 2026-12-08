@@ -57,7 +57,7 @@ This index catalogs what is evidenced about zen-cleaner. Each category states wh
 | Release notes | ✅ Present | GitHub Release for the tag |
 | SBOM | ⚠️ Missing | Not generated |
 | SLSA provenance | ⚠️ Missing | Not published |
-| Signed images | ⚠️ Missing | Not signed (no cosign) |
+| Signed images | ✅ Signed | Keyless Sigstore signature on every release image (identity = this repo's release workflow); `cosign verify --certificate-identity-regexp '^https://github\.com/zenmesh/zen-cleaner/' --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/zenmesh/zen-cleaner@<digest>` |
 
 ## CRD/API compatibility evidence
 
