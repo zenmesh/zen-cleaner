@@ -2,8 +2,8 @@ apiVersion: v2
 name: zen-cleaner
 description: Zen Cleaner - declarative Kubernetes garbage collection controller (policy-driven, dry-run first, default-deny RBAC)
 type: application
-version: 0.1.21
-appVersion: "0.1.21"
+version: 0.1.22
+appVersion: "0.1.22"
 # Truthful, public project metadata. No HA/SOC2/production-qualification claim
 # is made: this is a 0.x community project (see RELEASING.md).
 home: https://github.com/zenmesh/zen-cleaner
@@ -22,29 +22,18 @@ keywords:
   - cost-optimization
 annotations:
   # Artifact Hub annotation (https://artifacthub.io/docs/topics/annotations/helm/)
+  # NOTE: every description string below is quoted on purpose — Artifact Hub
+  # rejects unquoted strings containing {}:[],&*#?|-<>=!%@ (chart versions
+  # through 0.1.21 predate this and are not indexed on Artifact Hub).
   artifacthub.io/changes: |
+    - kind: added
+      description: "Artifact Hub indexing: the changes annotation strings are now quoted so this chart version parses and indexes on artifacthub.io."
+    - kind: security
+      description: "Release images are signed keylessly (Sigstore OIDC, identity constrained to this repository's release workflow) and the release fails if the signature is missing."
+    - kind: added
+      description: "SPDX SBOM generated from the published image digest, attested keylessly to that digest, and attached to the release as sbom.spdx.json."
     - kind: changed
-      description: Release 0.1.21: dependency refresh — k8s.io/client-go v0.37.3, controller-runtime v0.25.3, golang.org/x/text v0.44.0, golang.org/x/mod v0.43.0.
-    - kind: changed
-      description: Builder image digest refreshed (same pinned golang:1.27.4-alpine3.24 variant).
-    - kind: added
-      description: Release 0.1.2: published OCI chart, digest-bound image and dependency updates.
-    - kind: changed
-      description: Builder image pinned to golang:1.27.3-alpine — the Go 1.27.3 toolchain carries the GO-2026-6809 crypto/x509 fix.
-    - kind: added
-      description: API-reachability observation on the leader-election lock — unreachable states surface as Warning events (APIUnreachable), a zen_cleaner_api_reachable metric, /leaderz detail and a NOT-Ready /readyz, without conflating follower status with failure.
-    - kind: fixed
-      description: The readiness probe now targets the leadership-aware /readyz law; probing the process-level liveness endpoint left pods reporting Ready while unable to reach the API (observed under NetworkPolicy enforcement on k3s).
-    - kind: fixed
-      description: The default egress NetworkPolicy now allows TCP/6443 alongside 443 — the kube-router policy engine (k3s) matches rules against the post-DNAT endpoint port, so the API path (ClusterIP:443 -> endpoint:6443) was denied under a 443-only rule, leaving the controller leaderless under enforcement. Enforcement of non-listed ports verified unchanged.
-    - kind: fixed
-      description: APIUnreachable pod events no longer require POD_NAME to be projected (HOSTNAME fallback).
-    - kind: added
-      description: Structured-log event sink retained on the broadcaster — APIUnreachable (and every other event) stays visible in kubectl logs while the API sink cannot deliver (NetworkPolicy-enforced egress rejection).
-    - kind: added
-      description: networkPolicy.egressCidr values knob — narrow the 443/6443 API allowance to the cluster network (default 0.0.0.0/0 unchanged).
-    - kind: fixed
-      description: Startup Lease-NotFound no longer emits a false APIUnreachable event pair — API-response errors classify as reachable; only transport failures mean unreachable.
+      description: "Security documentation corrected: the artifacts table states the actual publish target (GHCR) and the exact signing and SBOM scope (0.1.22 onward)."
   artifacthub.io/license: Apache-2.0
   artifacthub.io/links: |
     - name: source code
