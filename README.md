@@ -3,6 +3,7 @@
 # Zen Cleaner
 
 [![Release](https://img.shields.io/github/v/release/zenmesh/zen-cleaner)](https://github.com/zenmesh/zen-cleaner/releases/latest)
+[![Signed images](https://img.shields.io/badge/images-cosign%20signed%20%28keyless%29-3D58A6)](docs/security/supply-chain.md)
 [![CI](https://github.com/zenmesh/zen-cleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zenmesh/zen-cleaner/actions/workflows/ci.yml?query=branch%3Amain)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/zenmesh/zen-cleaner)](go.mod)
