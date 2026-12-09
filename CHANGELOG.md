@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Release workflow self-verification** (#114): the keyless-signature verify step's identity regexp was over-escaped (`\\.` in a YAML single-quoted scalar), so the 0.1.22 release's own verification rejected the valid signature it had just created and the release failed — the 0.1.22 tag published a **signed image only** (no chart, no GitHub release, no SBOM asset). 0.1.23 is the first **complete** release where keyless signing and the SPDX SBOM attest run as enforced release gates.
+- **Release workflow self-verification** (#114): the keyless-signature verify step's identity regexp was over-escaped (`\\.` in a YAML single-quoted scalar), so the 0.1.22 release's own verification rejected the valid signature it had just created and the release failed — the 0.1.22 tag published a **signed image only**. The regexp fix worked (0.1.23's image job signed **and** verified green), but the chart job then failed at the SBOM attestation (registry auth — see [0.1.24]); 0.1.23 is likewise an image-only tag.
 
 ## [0.1.22] — 2026-12-09
 

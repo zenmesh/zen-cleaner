@@ -152,6 +152,12 @@ jobs:
           helm push "/tmp/chart-out/zen-cleaner-$VERSION.tgz" oci://ghcr.io/zenmesh/charts
           cd /tmp/chart-out
           sha256sum "zen-cleaner-$VERSION.tgz" > "zen-cleaner-$VERSION.tgz.sha256"
+      - name: Log in to GHCR (registry write for the attestation)
+        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Attest the SBOM to the image (keyless)
         env:
           DIGEST: ${{ needs.image.outputs.digest }}
@@ -160,6 +166,12 @@ jobs:
           test -s /tmp/sbom.spdx.json
           cosign attest --yes --predicate /tmp/sbom.spdx.json --type spdxjson \
             "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
+          # prove the attestation landed and is verifiable with public data
+          cosign verify-attestation --type spdxjson \
+            --certificate-identity-regexp '^https://github\.com/zenmesh/zen-cleaner/' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "ghcr.io/zenmesh/zen-cleaner@$DIGEST" > /dev/null
+          echo "SBOM attested (keyless) to ghcr.io/zenmesh/zen-cleaner@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
       - name: Build the public HTTP chart repository index
         run: |
           set -euo pipefail
