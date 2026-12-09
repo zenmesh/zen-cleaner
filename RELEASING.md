@@ -45,6 +45,8 @@ No HA, SOC2, or production-qualification claim is made for `0.x`.
   - [ ] `deploy/helm/zen-cleaner/values.yaml` (`image.tag`)
   - [ ] `README.md` install examples
   - [ ] `CHANGELOG.md`
+  - [ ] `llms.txt` (`**Version:**` line — guard: `TestLLMsIndexVersionMatchesChart`)
+  - [ ] `docs/ai/status.json` (`version` + `release.chart` — guard: `TestAIStatusVersionMatchesChart`)
 
   **`go.mod` is deliberately NOT a release-version file.** Its `go` directive
   declares the required *language/toolchain* version (currently `go 1.27.3`);

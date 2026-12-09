@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.22] — 2026-12-08
+
+### Added
+
+- **Artifact Hub indexing**: the chart's `artifacthub.io/changes` description strings are quoted so this version parses on Artifact Hub. Chart versions through 0.1.21 carried unquoted strings and are not indexed there; installing from GHCR (as documented) is unaffected.
+- **Keyless image signing** (#109): the release workflow signs the published image with cosign (Sigstore OIDC; certificate identity constrained to this repository's workflows) and **fails the release** if the signature is missing or does not verify. Public verification command in [RELEASING.md](RELEASING.md).
+
+### Security
+
+- **SPDX SBOM attestation** (#109): an SBOM is generated from the published image digest, attested keylessly to that digest, and attached to the release as `sbom.spdx.json`.
+
+### Changed
+
+- Security documentation corrected (#111): the artifacts table now states the actual publish target (GHCR — the pipeline is GHCR-only) and the exact signing/SBOM scope (0.1.22 onward).
+
 ## [0.1.21] — 2026-12-05
 
 ### Dependencies
