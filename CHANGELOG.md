@@ -5,20 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.22] — 2026-12-08
+## [0.1.23] — 2026-12-09
+
+### Fixed
+
+- **Release workflow self-verification** (#114): the keyless-signature verify step's identity regexp was over-escaped (`\\.` in a YAML single-quoted scalar), so the 0.1.22 release's own verification rejected the valid signature it had just created and the release failed — the 0.1.22 tag published a **signed image only** (no chart, no GitHub release, no SBOM asset). 0.1.23 is the first **complete** release where keyless signing and the SPDX SBOM attest run as enforced release gates.
+
+## [0.1.22] — 2026-12-09
 
 ### Added
 
-- **Artifact Hub indexing**: the chart's `artifacthub.io/changes` description strings are quoted so this version parses on Artifact Hub. Chart versions through 0.1.21 carried unquoted strings and are not indexed there; installing from GHCR (as documented) is unaffected.
-- **Keyless image signing** (#109): the release workflow signs the published image with cosign (Sigstore OIDC; certificate identity constrained to this repository's workflows) and **fails the release** if the signature is missing or does not verify. Public verification command in [RELEASING.md](RELEASING.md).
-
-### Security
-
-- **SPDX SBOM attestation** (#109): an SBOM is generated from the published image digest, attested keylessly to that digest, and attached to the release as `sbom.spdx.json`.
+- **Keyless image signing** (#109): the release workflow signs the published image with cosign (Sigstore OIDC; certificate identity constrained to this repository's workflows). The 0.1.22 image signature is valid in GHCR (verifiable with the command in [RELEASING.md](RELEASING.md)); the release itself was incomplete — see [0.1.23].
+- **Artifact Hub-indexable chart annotations**: the chart's `artifacthub.io/changes` description strings are quoted so chart versions parse on Artifact Hub (versions through 0.1.21 carried unquoted strings and are not indexed there).
+- **SPDX SBOM generation + attestation** (#109): wired into the release pipeline as release gates (first exercised end-to-end by 0.1.23).
 
 ### Changed
 
-- Security documentation corrected (#111): the artifacts table now states the actual publish target (GHCR — the pipeline is GHCR-only) and the exact signing/SBOM scope (0.1.22 onward).
+- Security documentation corrected (#111): the artifacts table states the actual publish target (GHCR — the pipeline is GHCR-only) and the exact signing/SBOM scope.
+
+## [0.1.21] — 2026-12-05
 
 ## [0.1.21] — 2026-12-05
 

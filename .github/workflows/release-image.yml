@@ -95,7 +95,7 @@ jobs:
           cosign sign --yes "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
           # fail the release if the signature did not land in the registry
           cosign verify \
-            --certificate-identity-regexp '^https://github\\.com/zenmesh/zen-cleaner/' \
+            --certificate-identity-regexp '^https://github\.com/zenmesh/zen-cleaner/' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             "ghcr.io/zenmesh/zen-cleaner@$DIGEST"
           echo "Signed (keyless): ghcr.io/zenmesh/zen-cleaner@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
