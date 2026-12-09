@@ -2,8 +2,8 @@ apiVersion: v2
 name: zen-cleaner
 description: Zen Cleaner - declarative Kubernetes garbage collection controller (policy-driven, dry-run first, default-deny RBAC)
 type: application
-version: 0.1.23
-appVersion: "0.1.23"
+version: 0.1.24
+appVersion: "0.1.24"
 # Truthful, public project metadata. No HA/SOC2/production-qualification claim
 # is made: this is a 0.x community project (see RELEASING.md).
 home: https://github.com/zenmesh/zen-cleaner
@@ -27,9 +27,9 @@ annotations:
   # through 0.1.21 predate this and are not indexed on Artifact Hub).
   artifacthub.io/changes: |
     - kind: fixed
-      description: "Release workflow: the keyless-signature verification pattern was over-escaped and rejected its own valid signature, so the 0.1.22 tag published a signed image but no chart or release. 0.1.23 is the first complete release with signing and the SPDX SBOM attest enforced as release gates."
+      description: "Release workflow: the SBOM-attestation step lacked registry login (the 0.1.23 chart job failed there after a green image job). 0.1.24 completes the pipeline: signed image, verified signature, SBOM attested and publicly verifiable, chart + HTTP index published, release assets attached."
     - kind: security
-      description: "Release images are signed keylessly (Sigstore OIDC, identity constrained to this repository's release workflow) and the release fails if the signature is missing or does not verify."
+      description: "Release images are signed keylessly (Sigstore OIDC, identity constrained to this repository's release workflow) and the release fails if the signature or attestation is missing or does not verify."
   artifacthub.io/license: Apache-2.0
   artifacthub.io/links: |
     - name: source code
