@@ -48,9 +48,7 @@ jobs:
           # the runner's checkout persists no git credentials
           # (persist-credentials: false), so the git-fetch form cannot
           # authenticate against the private repository.
-          STATUS=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/zenmesh/zen-cleaner/compare/main...$GITHUB_SHA" \
-            | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])')
+          STATUS=$(gh api "repos/zenmesh/zen-cleaner/compare/main...$GITHUB_SHA" --jq '.status')
           case "$STATUS" in
             identical|behind) ;;  # the tagged commit is main, or main has moved past it (a merged release)
             *)
