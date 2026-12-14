@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.25] — 2026-12-14
+
+### Security
+- **Toolchain to go1.27.5**: fixes 6 standard-library advisories live in the
+  released image — GO-2026-7037/7049/7051/7052 (net/http + http2),
+  GO-2026-7039 (mime/multipart), GO-2026-7038 (encoding/json); all
+  "Fixed in go1.27.5". The builder image pins golang:1.27.5-alpine (digest
+  verified: Alpine + /sbin/apk) so the released binary carries the fixes.
+- **govulncheck pinned as a Go tool directive** (x/vuln v1.11.0 in go.mod):
+  the analyzer version updates with the module toolchain instead of the
+  workflow's drifting install pin (v1.8.0 could not analyze go1.27 packages
+  — the Go Vulnerability Check had been failing on every commit and PR).
+
+### Dependencies
+- k8s.io api/apimachinery/client-go v0.37.4; golang.org/x/mod v0.44.0,
+  x/text v0.45.0 (the consolidated Dependabot bumps, #118-#122 via #124).
+- docker/login-action v4.8.0 (#117).
+
 ## [0.1.23] — 2026-12-09
 
 ### Fixed
