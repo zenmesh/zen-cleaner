@@ -52,9 +52,9 @@ jobs:
             "https://api.github.com/repos/zenmesh/zen-cleaner/compare/main...$GITHUB_SHA" \
             | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])')
           case "$STATUS" in
-            identical|ahead) ;;  # the tagged commit is main or a descendant of main
+            identical|behind) ;;  # the tagged commit is main, or main has moved past it (a merged release)
             *)
-              echo "::error::tag $TAG does not point at a commit on origin/main; release tags must be merged main commits (compare status: $STATUS)"
+              echo "::error::tag $TAG does not point at a merged main commit; a release tag must be an ancestor of main (compare status: $STATUS — ahead means the tag carries unmerged commits, diverged means unrelated histories)"
               exit 1
               ;;
           esac
