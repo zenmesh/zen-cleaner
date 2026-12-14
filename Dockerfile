@@ -13,8 +13,8 @@
 # limitations under the License.
 
 # Build stage
-# Builder toolchain pinned by digest (golang:1.27.4-ALPINE). The module
-# declares `go 1.27.4`; the release contract (project.yaml goVersion, README,
+# Builder toolchain pinned by digest (golang:1.27.5-ALPINE). The module
+# declares `go 1.27.5`; the release contract (project.yaml goVersion, README,
 # .github workflow go-version pins) all declare Go 1.27.
 #
 # THE BASE VARIANT IS PART OF THE PIN, not an incidental detail. The build
@@ -24,16 +24,17 @@
 # this line with `apk: not found`. The digest was therefore reverted to the
 # Alpine variant of the SAME Go version.
 #
-# 1.27.4 carries the GO-2026-6859 net/http fix (govulncheck fails the CI
-# check on a 1.27.3 toolchain since 2026-11-11); the prior 1.27.3 bump had
-# carried the GO-2026-6809 crypto/x509 fix the same way. The 1.27.4 bump
-# re-verified the base OS (Alpine, /sbin/apk present) and amd64+arm64
-# coverage before pinning, per the contract below.
+# 1.27.5 carries the GO-2026-7037/7049/7051/7052 net/http(+http2),
+# GO-2026-7039 mime/multipart, and GO-2026-7038 encoding/json fixes
+# (govulncheck fails the CI check on a 1.27.4 toolchain since 2026-12-14);
+# the prior 1.27.4 bump had carried the GO-2026-6859 net/http fix the same
+# way. The 1.27.5 bump re-verified the base OS (Alpine, /sbin/apk present)
+# and amd64+arm64 coverage before pinning, per the contract below.
 #
 # A future bump must re-verify the base OS (cat /etc/os-release) and not
 # just the Go version. This is also why the release path is not merely a
 # version bump.
-FROM golang@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
 
 WORKDIR /build
 
