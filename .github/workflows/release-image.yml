@@ -33,6 +33,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$REF_TYPE" = tag
@@ -43,12 +44,20 @@ jobs:
           # RELEASING.md: every release point is exactly `main`. The release
           # workflow has no CI-workflow dependency, so THIS is the
           # supply-chain guard: refuse tags that do not point at a merged
-          # main commit.
-          git fetch origin main --quiet
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
-            echo "::error::tag $TAG does not point at a commit on origin/main; release tags must be merged main commits"
-            exit 1
-          }
+          # main commit. The ancestry check runs through the compare API —
+          # the runner's checkout persists no git credentials
+          # (persist-credentials: false), so the git-fetch form cannot
+          # authenticate against the private repository.
+          STATUS=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/zenmesh/zen-cleaner/compare/main...$GITHUB_SHA" \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])')
+          case "$STATUS" in
+            identical|ahead) ;;  # the tagged commit is main or a descendant of main
+            *)
+              echo "::error::tag $TAG does not point at a commit on origin/main; release tags must be merged main commits (compare status: $STATUS)"
+              exit 1
+              ;;
+          esac
           # head_commit.timestamp is null on tag-push events; the tagged
           # commit date is deterministic on every trigger path.
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
