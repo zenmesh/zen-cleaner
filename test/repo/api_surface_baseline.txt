@@ -249,6 +249,7 @@ internal/ops const KindMutation
 internal/ops const KindRead
 internal/ops const SurfaceAPI
 internal/ops const SurfaceCLI
+internal/ops const SurfaceGit
 internal/ops const SurfaceK8s
 internal/ops const SurfaceMCP
 internal/ops const SurfaceUI

@@ -35,6 +35,7 @@ const (
 	SurfaceAPI Surface = "api" // the HTTP REST
 	SurfaceMCP Surface = "mcp" // the MCP tools
 	SurfaceUI  Surface = "ui"  // the console screens
+	SurfaceGit Surface = "git" // the declarative GitOps flow (the postponed 5th surface — typed ABSENT per operation, never unknown)
 )
 
 // Operation is one typed operation with its surface bindings.
@@ -67,7 +68,7 @@ type Operation struct {
 // SurfaceBools is the census-facing per-surface map (the parity grid
 // reads it, never infers it).
 func (op Operation) SurfaceBools() map[Surface]bool {
-	out := map[Surface]bool{SurfaceK8s: false, SurfaceCLI: false, SurfaceAPI: false, SurfaceMCP: false, SurfaceUI: false}
+	out := map[Surface]bool{SurfaceK8s: false, SurfaceCLI: false, SurfaceAPI: false, SurfaceMCP: false, SurfaceUI: false, SurfaceGit: false}
 	for s := range op.Bindings {
 		out[s] = true
 	}
