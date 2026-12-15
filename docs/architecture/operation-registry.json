@@ -26,7 +26,7 @@
         "ui": false
       },
       "surface_bindings": {
-        "cli": "cmd/validate-examples"
+        "cli": "zen cleaner config validate (the validator binary cmd/validate-examples; the 12-15 zen grammar)"
       },
       "absent_surfaces": {
         "api": "no REST route",
@@ -56,7 +56,7 @@
         "ui": false
       },
       "surface_bindings": {
-        "cli": "-entitlement-status -entitlement-snapshot \u003cfile\u003e (the fail-closed snapshot verification + the identity render; verified live s105/s121)",
+        "cli": "zen cleaner entitlements get (the fail-closed snapshot verification + the identity render; verified live s105/s121; the 12-15 zen grammar)",
         "k8s": "in-process (the reconciler's ExecuteWithReceipt calls Admit before the delete path)",
         "mcp": "the entitlement_status tool (the read-only family; the stdio posture answers the empty body when no provider is wired)"
       },
@@ -149,7 +149,7 @@
         "ui": false
       },
       "surface_bindings": {
-        "cli": "-health-summary (the process-local posture: version/commit/uptime; verified live s105/s121)",
+        "cli": "zen cleaner health get (the process-local posture: version/commit/uptime; verified live s105/s121; the 12-15 zen grammar)",
         "k8s": "the health endpoints (internal/health)",
         "mcp": "the health_summary tool (the read-only family)"
       },

@@ -91,7 +91,7 @@ var Registry = []Operation{
 		OCC:                 "n/a (pure)",
 		DestructiveCeremony: "none",
 		Bindings: map[Surface]string{
-			SurfaceCLI: "cmd/validate-examples",
+			SurfaceCLI: "zen cleaner config validate (the validator binary cmd/validate-examples; the 12-15 zen grammar)",
 		},
 		AbsentSurfaces: map[Surface]string{
 			SurfaceAPI: "no REST route",
@@ -113,7 +113,7 @@ var Registry = []Operation{
 		DestructiveCeremony: "none",
 		Bindings: map[Surface]string{
 			SurfaceK8s: "in-process (the reconciler's ExecuteWithReceipt calls Admit before the delete path)",
-			SurfaceCLI: "-entitlement-status -entitlement-snapshot <file> (the fail-closed snapshot verification + the identity render; verified live s105/s121)",
+			SurfaceCLI: "zen cleaner entitlements get (the fail-closed snapshot verification + the identity render; verified live s105/s121; the 12-15 zen grammar)",
 			SurfaceMCP: "the entitlement_status tool (the read-only family; the stdio posture answers the empty body when no provider is wired)",
 		},
 		AbsentSurfaces: map[Surface]string{
@@ -179,7 +179,7 @@ var Registry = []Operation{
 		DestructiveCeremony: "none",
 		Bindings: map[Surface]string{
 			SurfaceK8s: "the health endpoints (internal/health)",
-			SurfaceCLI: "-health-summary (the process-local posture: version/commit/uptime; verified live s105/s121)",
+			SurfaceCLI: "zen cleaner health get (the process-local posture: version/commit/uptime; verified live s105/s121; the 12-15 zen grammar)",
 			SurfaceMCP: "the health_summary tool (the read-only family)",
 		},
 		AbsentSurfaces: map[Surface]string{

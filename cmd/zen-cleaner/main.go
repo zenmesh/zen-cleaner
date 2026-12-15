@@ -92,6 +92,12 @@ var (
 )
 
 func main() {
+	// THE ZEN GRAMMAR (the 12-15 unified CLI): the resource words route to
+	// the equivalent flag verbs before the plain flag flow; non-grammar
+	// invocations fall through untouched.
+	if handled, code := applyZenGrammar(os.Args[1:]); handled {
+		os.Exit(code)
+	}
 	flag.Parse()
 	os.Exit(runMain())
 }
