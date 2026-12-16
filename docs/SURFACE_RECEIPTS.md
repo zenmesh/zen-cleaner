@@ -50,7 +50,7 @@ alone are not parity — the receipts are the concrete census.
 
 | Surface | State | Evidence |
 |---|---|---|
-| cli | **LIVE** | cmd/validate-examples (the config schema and the examples' conformance; the Q5 journey exercises it) |
+| cli | **LIVE** | `zen cleaner config validate` (the zen grammar front door delegating to cmd/validate-examples — the config schema and the examples' conformance; the Q5 journey exercises it) |
 | api | ABSENT-ROADMAP | no REST route |
 | k8s | ABSENT (the config validation is local by nature) |
 | mcp | ABSENT-ROADMAP | no MCP tool |
