@@ -26,6 +26,23 @@ require Zen Mesh (or any hosted service).
 published `0.1.21` chart and image, typed commands with live outputs — the expired temp
 ConfigMaps are removed and everything else survives.*
 
+## Operator CLI (the zen grammar)
+
+The controller runs headless in-cluster; the operator verbs ride the **zen**
+unified CLI grammar (kubectl-aligned verbs; `zen` is the dispatcher — any
+`zen-<product>` binary on PATH participates):
+
+```bash
+zen cleaner entitlements get   # the CleanerGate posture (policy -> quota -> metered usage)
+zen cleaner health get         # the process-local posture (version/commit/uptime)
+zen cleaner config validate    # validate the example/policy configs (delegates to validate-examples)
+```
+
+The verbs are also available directly as the binary flags
+(`-entitlement-status`, `-health-summary`) and via `validate-examples`.
+Deletion itself is **k8s-native by design**: the Cleanup CRD reconciliation
+is the only mutation path — there is no REST/CLI deletion verb.
+
 ## Quick start
 
 **1. Install** — the released chart pins the released image by digest. This
