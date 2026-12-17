@@ -70,7 +70,7 @@ func init() {
 		"internal/election", "internal/errors",
 		"internal/events", "internal/health", "internal/independence",
 		"internal/logging", "internal/mcpserver", "internal/ops",
-		"internal/ratelimiter", "internal/ttl",
+		"internal/ratelimiter", "internal/scan", "internal/ttl",
 		"observability",
 		"pkg/api/v1alpha1", "pkg/attestation", "pkg/config", "pkg/controller",
 		"pkg/controller/testing", "pkg/errors", "pkg/safety",

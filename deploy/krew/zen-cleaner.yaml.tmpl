@@ -1,0 +1,41 @@
+# THE KREW PLUGIN MANIFEST TEMPLATE (the 12-17 scan ticket's krew surface).
+# Rendered by scripts/render-krew-manifest.py at release time (version +
+# per-platform archive digests pinned) and attached to the release as
+# zen-cleaner.yaml. The krew-index PR remains a separate owner decision —
+# this manifest is the release asset a user installs from:
+#
+#   kubectl krew install \
+#     --manifest=zen-cleaner.yaml \
+#     --archive=zen-cleaner-<version>-<os>-<arch>.tar.gz
+#
+# The archive carries the SAME zen-cleaner binary under the plugin name
+# (kubectl-zen_cleaner): one artifact set, one release cadence, no forked
+# command set — the scan surfaces are argv[0]-agnostic by design.
+apiVersion: krew.googlecontainertools.github.com/v1alpha2
+kind: Plugin
+metadata:
+  name: zen-cleaner
+spec:
+  version: v{{ version }}
+  homepage: https://github.com/zenmesh/zen-cleaner
+  shortDescription: Scan clusters and generate dry-run ZenCleanerPolicy YAML (read-only)
+  description: |
+    Read-only cluster scan that lists cleanup candidates (terminal jobs,
+    dead pods, empty replicasets, unreferenced config data) and can emit
+    dryRun-only ZenCleanerPolicy YAML tailored to what actually exists —
+    without installing the controller first.
+
+    READ-ONLY, ALWAYS: the command never deletes or patches anything; the
+    controller enforces. ConfigMaps and Secrets are listed metadata-only,
+    so Secret values are never received. Unlistable namespaces are
+    reported as skipped, never silently under-reported.
+
+    Scan finds, the controller enforces: apply the emitted dryRun policy
+    with kubectl, observe the controller's dry-run reconciliation, then
+    flip dryRun when you are satisfied.
+  caveats: |
+    This is a 0.x project with a v1alpha1 policy API. Review the
+    repository README and SECURITY.md before scanning clusters beyond
+    your own.
+  platforms:
+{{ platforms }}

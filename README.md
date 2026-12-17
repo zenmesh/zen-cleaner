@@ -43,6 +43,76 @@ The verbs are also available directly as the binary flags
 Deletion itself is **k8s-native by design**: the Cleanup CRD reconciliation
 is the only mutation path — there is no REST/CLI deletion verb.
 
+## Scan — see what would be cleaned, before installing anything
+
+`scan` is a **read-only policy generator with a report attached**: it lists
+what a `ZenCleanerPolicy` could enforce in YOUR cluster and can emit
+dryRun-only policy YAML tailored to what actually exists. It is explicitly
+not an orphan-finder — zen-cleaner enforces expiry, scan creates demand for
+the controller. One binary, three invocations, identical behavior:
+
+```bash
+zen cleaner scan ...            # via the zen dispatcher
+zen-cleaner scan ...            # standalone — no zen, no controller, nothing installed
+kubectl zen_cleaner scan ...    # the krew-installed plugin (same binary)
+```
+
+60-second tour against a real cluster (your kubeconfig, your identity):
+
+```console
+$ zen-cleaner scan -n clutter --older-than 45s
+
+NAMESPACE      KIND        NAME                                       AGE      RECIPE                   GRADE     REASON
+clutter        ConfigMap   cm-brand-new                               12m      unreferenced-configmaps  review    no reference found in Pod (references can exist outside Pod — verify before applying)
+clutter        Job         brand-new-job                              12m      completed-jobs           candidate terminal completed Job, older than the TTL
+clutter        Pod         brand-new-dead                             12m      dead-pods                candidate terminal pod: Succeeded, older than the TTL
+clutter        ReplicaSet  bare-empty                                 14m      empty-replicasets        candidate 0 desired / 0 ready, older than the TTL
+clutter        Secret      sec-unref                                  14m      unreferenced-secrets     review    no reference found in Pod, Ingress TLS, ServiceAccount (references can exist outside Pod, Ingress TLS, ServiceAccount — verify before applying)
+
+excluded (3) — protected, never candidates:
+  clutter ConfigMap/kube-root-ca.crt: kube-root-ca.crt is cluster-managed (recreated by the control plane)
+  clutter Pod/excluded-old: exclude label (zen-cleaner.zen-mesh.io/exclude=true)
+  clutter Secret/sa-token: ServiceAccount token (cluster-managed lifecycle)
+summary: 19 candidate(s) [completed-jobs=4, dead-pods=9, empty-replicasets=1, unreferenced-configmaps=3, unreferenced-secrets=2], 3 excluded, 0 skipped probes, 28 object(s) scanned in 1 namespace(s)
+…
+excluded (3) — protected, never candidates:
+  clutter ConfigMap/kube-root-ca.crt: kube-root-ca.crt is cluster-managed (recreated by the control plane)
+  clutter Pod/excluded-old: exclude label (zen-cleaner.zen-mesh.io/exclude=true)
+  clutter Secret/sa-token: ServiceAccount token (cluster-managed lifecycle)
+summary: 19 candidate(s) [completed-jobs=4, dead-pods=9, empty-replicasets=1, unreferenced-configmaps=3, unreferenced-secrets=2], 3 excluded, 0 skipped probes, 28 object(s) scanned in 1 namespace(s)
+```
+
+Then generate the matching dry-run policies and the chart values:
+
+```bash
+zen-cleaner scan -n default --older-than 168h --emit-policy --emit-helm-values > generated.yaml
+kubectl apply -f generated.yaml     # everything ships dryRun: true — the controller reports matches, deletes nothing
+```
+
+What the guarantees are:
+
+- **Read-only, always.** Scan never deletes or patches; its only write is a
+  local file you redirect. Deletion stays k8s-native via policy
+  reconciliation.
+- **Secret values are never received.** ConfigMaps and Secrets are listed
+  metadata-only — the values never cross the wire, not merely not printed.
+- **Honest partial results.** A namespace or kind your identity cannot list
+  appears under `skipped: no permission`. Absence of data is not zero.
+- **Protections respected.** The `zen-cleaner.zen-mesh.io/exclude: "true"`
+  label always protects an object (counted separately as excluded); owned
+  objects report their owner instead of posing as orphans.
+- **No verdict drift.** The age law scan applies is the same
+  `secondsAfterCreation` semantics the controller enforces; emitted
+  policies ship `dryRun: true` always.
+- **Exit codes:** `0` ok · `1` failure (opt-in `--fail-on-candidates`) ·
+  `2` usage · `3` remote non-2xx. Finding candidates is success.
+
+For AI agents: scan is a read-only observation tool — no interactive
+prompts, structured errors, deterministic JSON (`-o json`, schema
+`zen-cleaner.scan/v1`), and byte-identical emitted YAML for the same
+cluster state. Read the report, emit with `--emit-policy`, apply with
+`kubectl`, and leave every `dryRun` flip to a human.
+
 ## Quick start
 
 **1. Install** — the released chart pins the released image by digest. This

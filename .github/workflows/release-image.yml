@@ -218,3 +218,63 @@ jobs:
           gh release upload "$RELEASE_TAG" "/tmp/chart-out/zen-cleaner-$VERSION.tgz" "/tmp/chart-out/zen-cleaner-$VERSION.tgz.sha256" /tmp/chart-out/index.yaml /tmp/chart-out/artifacthub-repo.yml /tmp/sbom.spdx.json
           echo "Public Helm repository: https://github.com/$GITHUB_REPOSITORY/releases/latest/download" >> "$GITHUB_STEP_SUMMARY"
           echo "Chart: oci://ghcr.io/zenmesh/charts/zen-cleaner version $VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+
+  # THE OPERATOR CLI ARTIFACTS (the 12-17 scan ticket): the zen-cleaner
+  # binary (scan + the zen grammar front door) shipped per-platform in the
+  # SAME release, with checksums, LICENSE in every archive, and the SAME
+  # binary doubling as the krew plugin (kubectl-zen_cleaner). One artifact
+  # set, one release cadence — krew packaging is additive distribution and
+  # never forks the command set. The krew-index PR remains a separate
+  # owner decision (case-by-case admission); this job only publishes the
+  # manifest ASSET.
+  cli:
+    needs: chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.image.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build the CLI release artifacts (linux/darwin/windows x amd64/arm64)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cli-out
+          for os in linux darwin windows; do
+            for arch in amd64 arm64; do
+              stage="/tmp/cli-stage-${os}-${arch}"
+              mkdir -p "$stage"
+              bin="zen-cleaner"
+              kbin="kubectl-zen_cleaner"
+              if [ "$os" = "windows" ]; then
+                bin="zen-cleaner.exe"
+                kbin="kubectl-zen_cleaner.exe"
+              fi
+              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+                -ldflags "-s -w" -o "$stage/$bin" ./cmd/zen-cleaner
+              cp "$stage/$bin" "$stage/$kbin"
+              cp LICENSE "$stage/"
+              tar -czf "/tmp/cli-out/zen-cleaner-${VERSION}-${os}-${arch}.tar.gz" -C "$stage" .
+              rm -rf "$stage"
+            done
+          done
+          ( cd /tmp/cli-out && sha256sum ./*.tar.gz > checksums.txt )
+      - name: Render the krew plugin manifest (version + digests pinned)
+        run: |
+          set -euo pipefail
+          python3 scripts/render-krew-manifest.py \
+            "$VERSION" /tmp/cli-out deploy/krew/zen-cleaner.yaml.tmpl /tmp/cli-out/zen-cleaner.yaml
+      - name: Attach the CLI artifacts to the release
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" /tmp/cli-out/*.tar.gz /tmp/cli-out/checksums.txt /tmp/cli-out/zen-cleaner.yaml
+          echo "Operator CLI: zen-cleaner binaries (3 OS x 2 arch), checksums, and the krew manifest attached to the release" >> "$GITHUB_STEP_SUMMARY"

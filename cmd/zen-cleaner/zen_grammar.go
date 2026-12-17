@@ -13,6 +13,8 @@ package main
 //   zen cleaner entitlements get   → -entitlement-status (the CleanerGate
 //                                    posture; the read-only family)
 //   zen cleaner health get         → -health-summary (the process posture)
+//   zen cleaner scan ...           → the read-only scan (the policy
+//                                    generator; its own flag flow)
 //   zen cleaner __complete ...     → the completion entries
 //
 // The exit codes are the fleet law (0/1/2/3).
@@ -39,6 +41,12 @@ func applyZenGrammar(args []string) (bool, int) {
 		return false, 0
 	}
 	switch args[0] {
+	case "scan":
+		// the process verb: the scan owns its flag flow (it needs
+		// kubeconfig/context/-A/-n/-o — the controller's flagset would
+		// collide). Same function for every invocation surface: the
+		// behavior is argv[0]-agnostic.
+		return true, scanMain(args[1:])
 	case "entitlements":
 		if len(args) >= 2 && args[1] == "get" {
 			rest := []string{}
@@ -90,7 +98,9 @@ func completeZen(args []string) string {
 	}
 	var out []string
 	if len(args) <= 1 {
-		out = zenResources
+		out = append([]string{"scan"}, zenResources...)
+	} else if args[0] == "scan" {
+		out = nil // the scan flags complete through --help (the static text)
 	} else {
 		switch args[0] {
 		case "entitlements", "health":

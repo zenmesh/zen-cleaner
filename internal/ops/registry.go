@@ -187,6 +187,28 @@ var Registry = []Operation{
 			SurfaceUI:  "no console screen",
 		},
 	},
+	{
+		ID:                  "cleaner.scan.cluster",
+		Domain:              "scan",
+		Summary:             "The read-only cluster scan: the policy generator with a report attached — lists candidates the controller could enforce (jobs, dead pods, empty replicasets, unreferenced config data) and emits dryRun-only ZenCleanerPolicy YAML; never deletes, never patches, never requires the controller",
+		Kind:                KindRead,
+		Consequence:         "none (read-only listing; the only write is a local file the user redirects)",
+		Idempotency:         "deterministic (same cluster state + same flags = byte-identical emitted YAML)",
+		Auth:                "the operator's own kubeconfig identity (no zen platform context; Secrets listed metadata-only — values never received)",
+		ConsequenceClass:    "READ_ONLY",
+		TenantScope:         "the namespaces the operator's kubeconfig can read (unlistable namespaces are honest skips, never zeros)",
+		OCC:                 "n/a (read-only)",
+		DestructiveCeremony: "none",
+		Bindings: map[Surface]string{
+			SurfaceCLI: "zen cleaner scan (the zen grammar; the same binary serves zen-cleaner scan standalone and kubectl zen_cleaner scan via krew — argv[0]-agnostic; exit codes 0/1/2/3 with opt-in --fail-on-candidates)",
+		},
+		AbsentSurfaces: map[Surface]string{
+			SurfaceK8s: "no CRD surface (scan is a CLI-side observation, not a reconciled object)",
+			SurfaceAPI: "no REST route",
+			SurfaceMCP: "no MCP tool (roadmap: a read-only scan tool)",
+			SurfaceUI:  "no console screen",
+		},
+	},
 }
 
 // AbsentSurfacesNote is the registry's parity note: the ABSENT
