@@ -2,7 +2,7 @@
   "schema": "zen-cleaner/operation-registry-doc/v1",
   "product": "zen-cleaner",
   "note": "the canonical operation registry (the four-surface parity law): emitted from internal/ops (the source) — never hand-edited; the sync test pins it",
-  "operations_total": 5,
+  "operations_total": 6,
   "operations": [
     {
       "operation_id": "cleaner.config.validate-examples",
@@ -155,6 +155,37 @@
       },
       "absent_surfaces": {
         "api": "the health endpoints ARE the HTTP surface (the only one, by design)",
+        "ui": "no console screen"
+      }
+    },
+    {
+      "operation_id": "cleaner.scan.cluster",
+      "product": "zen-cleaner",
+      "domain": "scan",
+      "summary": "The read-only cluster scan: the policy generator with a report attached — lists candidates the controller could enforce (jobs, dead pods, empty replicasets, unreferenced config data) and emits dryRun-only ZenCleanerPolicy YAML; never deletes, never patches, never requires the controller",
+      "kind": "READ",
+      "consequence_class": "READ_ONLY",
+      "consequence": "none (read-only listing; the only write is a local file the user redirects)",
+      "auth_requirement": "the operator's own kubeconfig identity (no zen platform context; Secrets listed metadata-only — values never received)",
+      "tenant_environment_scope": "the namespaces the operator's kubeconfig can read (unlistable namespaces are honest skips, never zeros)",
+      "idempotency": "deterministic (same cluster state + same flags = byte-identical emitted YAML)",
+      "occ": "n/a (read-only)",
+      "destructive_ceremony": "none",
+      "surfaces": {
+        "api": false,
+        "cli": true,
+        "git": false,
+        "k8s": false,
+        "mcp": false,
+        "ui": false
+      },
+      "surface_bindings": {
+        "cli": "zen cleaner scan (the zen grammar; the same binary serves zen-cleaner scan standalone and kubectl zen_cleaner scan via krew — argv[0]-agnostic; exit codes 0/1/2/3 with opt-in --fail-on-candidates)"
+      },
+      "absent_surfaces": {
+        "api": "no REST route",
+        "k8s": "no CRD surface (scan is a CLI-side observation, not a reconciled object)",
+        "mcp": "no MCP tool (roadmap: a read-only scan tool)",
         "ui": "no console screen"
       }
     }
