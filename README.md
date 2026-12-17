@@ -73,12 +73,7 @@ excluded (3) — protected, never candidates:
   clutter ConfigMap/kube-root-ca.crt: kube-root-ca.crt is cluster-managed (recreated by the control plane)
   clutter Pod/excluded-old: exclude label (zen-cleaner.zen-mesh.io/exclude=true)
   clutter Secret/sa-token: ServiceAccount token (cluster-managed lifecycle)
-summary: 19 candidate(s) [completed-jobs=4, dead-pods=9, empty-replicasets=1, unreferenced-configmaps=3, unreferenced-secrets=2], 3 excluded, 0 skipped probes, 28 object(s) scanned in 1 namespace(s)
-…
-excluded (3) — protected, never candidates:
-  clutter ConfigMap/kube-root-ca.crt: kube-root-ca.crt is cluster-managed (recreated by the control plane)
-  clutter Pod/excluded-old: exclude label (zen-cleaner.zen-mesh.io/exclude=true)
-  clutter Secret/sa-token: ServiceAccount token (cluster-managed lifecycle)
+
 summary: 19 candidate(s) [completed-jobs=4, dead-pods=9, empty-replicasets=1, unreferenced-configmaps=3, unreferenced-secrets=2], 3 excluded, 0 skipped probes, 28 object(s) scanned in 1 namespace(s)
 ```
 
@@ -121,7 +116,7 @@ policy below targets ConfigMaps; Jobs are the other default-validated kind):
 
 ```bash
 helm upgrade --install zen-cleaner \
-  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.24 \
+  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.26 \
   --namespace zen-cleaner-system --create-namespace \
   --set rbac.targetKinds[0].group=batch --set rbac.targetKinds[0].resource=jobs \
   --set-string rbac.targetKinds[1].group= --set-string rbac.targetKinds[1].resource=configmaps \

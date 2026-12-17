@@ -2,8 +2,8 @@ apiVersion: v2
 name: zen-cleaner
 description: Zen Cleaner - declarative Kubernetes garbage collection controller (policy-driven, dry-run first, default-deny RBAC)
 type: application
-version: 0.1.25
-appVersion: "0.1.25"
+version: 0.1.26
+appVersion: "0.1.26"
 # Truthful, public project metadata. No HA/SOC2/production-qualification claim
 # is made: this is a 0.x community project (see RELEASING.md).
 home: https://github.com/zenmesh/zen-cleaner
@@ -26,8 +26,12 @@ annotations:
   # rejects unquoted strings containing {}:[],&*#?|-<>=!%@ (chart versions
   # through 0.1.21 predate this and are not indexed on Artifact Hub).
   artifacthub.io/changes: |
-    - kind: fixed
-      description: "Release workflow: the SBOM-attestation step lacked registry login (the 0.1.23 chart job failed there after a green image job). 0.1.24 completes the pipeline: signed image, verified signature, SBOM attested and publicly verifiable, chart + HTTP index published, release assets attached."
+    - kind: added
+      description: "Read-only cluster scan (zen cleaner scan): a policy generator with a report attached — six recipes grade cleanup candidates, Secret and ConfigMap objects are listed metadata-only so their values are never received, and unlistable namespaces are honest skips."
+    - kind: added
+      description: "Policy generation from the scan: --emit-policy writes dryRun-only ZenCleanerPolicy YAML tailored to what exists and --emit-helm-values writes the matching chart allowlists; emitted documents are byte-identical for the same cluster state."
+    - kind: added
+      description: "Operator CLI distribution: the release now ships the zen-cleaner binary for linux, darwin and windows on amd64 and arm64 (checksums included), installable standalone, through the zen dispatcher, or as the krew plugin kubectl zen_cleaner."
     - kind: security
       description: "Release images are signed keylessly (Sigstore OIDC, identity constrained to this repository's release workflow) and the release fails if the signature or attestation is missing or does not verify."
   artifacthub.io/license: Apache-2.0

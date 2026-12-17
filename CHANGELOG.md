@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.26] — 2026-12-17
+
+### Added
+
+- **Read-only cluster scan** — `zen cleaner scan` (also standalone `zen-cleaner scan` and the krew `kubectl zen_cleaner scan`; the same binary, argv[0]-agnostic). Six recipes (completed-jobs, failed-jobs, dead-pods, empty-replicasets, unreferenced-configmaps, unreferenced-secrets) grade candidates, honor the `zen-cleaner.zen-mesh.io/exclude` label, report owners instead of posing orphans, and turn unlistable namespaces into honest `skipped` entries. ConfigMaps and Secrets are listed **metadata-only** — their values are never received. (#133)
+- **Policy generation from the scan** — `--emit-policy` writes dryRun-only `ZenCleanerPolicy` YAML tailored to what exists (one per kind+namespace; selectors only where they capture exactly the reported candidates, otherwise the commented review template), and `--emit-helm-values` writes the matching chart allowlists. Emitted documents are byte-identical for the same cluster state. (#133)
+- **Operator CLI distribution** — releases now ship the `zen-cleaner` binary for linux/darwin/windows on amd64/arm64 (checksums + LICENSE in every archive), installable standalone, through the [zen](https://github.com/zenmesh/zen-cli) dispatcher, or as the krew plugin `kubectl zen_cleaner` (manifest attached to the release; the krew-index submission is a separate decision). (#133)
+
+### Fixed
+
+- The repository CI check scripts (`scripts/ci`) computed the repo root inconsistently and failed on any normal clone. (#133)
+
 ## [0.1.25] — 2026-12-14
 
 ### Security
