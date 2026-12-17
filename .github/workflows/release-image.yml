@@ -229,7 +229,13 @@ jobs:
   # owner decision (case-by-case admission); this job only publishes the
   # manifest ASSET.
   cli:
-    needs: chart
+    # BOTH explicit needs: GitHub Actions does not expose TRANSITIVE needs'
+    # outputs — with only `chart` in needs, needs.image.outputs.version was
+    # empty and the 0.1.26 CLI assets shipped misnamed (zen-cleaner--<os>-
+    # <arch>) with a broken manifest (spec.version "v"). With image in
+    # needs the version resolves; 0.1.27 is the first correctly named
+    # artifact set.
+    needs: [image, chart]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

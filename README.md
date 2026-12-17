@@ -116,7 +116,7 @@ policy below targets ConfigMaps; Jobs are the other default-validated kind):
 
 ```bash
 helm upgrade --install zen-cleaner \
-  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.26 \
+  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.27 \
   --namespace zen-cleaner-system --create-namespace \
   --set rbac.targetKinds[0].group=batch --set rbac.targetKinds[0].resource=jobs \
   --set-string rbac.targetKinds[1].group= --set-string rbac.targetKinds[1].resource=configmaps \

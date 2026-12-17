@@ -2,8 +2,8 @@ apiVersion: v2
 name: zen-cleaner
 description: Zen Cleaner - declarative Kubernetes garbage collection controller (policy-driven, dry-run first, default-deny RBAC)
 type: application
-version: 0.1.26
-appVersion: "0.1.26"
+version: 0.1.27
+appVersion: "0.1.27"
 # Truthful, public project metadata. No HA/SOC2/production-qualification claim
 # is made: this is a 0.x community project (see RELEASING.md).
 home: https://github.com/zenmesh/zen-cleaner
@@ -32,6 +32,8 @@ annotations:
       description: "Policy generation from the scan: --emit-policy writes dryRun-only ZenCleanerPolicy YAML tailored to what exists and --emit-helm-values writes the matching chart allowlists; emitted documents are byte-identical for the same cluster state."
     - kind: added
       description: "Operator CLI distribution: the release now ships the zen-cleaner binary for linux, darwin and windows on amd64 and arm64 (checksums included), installable standalone, through the zen dispatcher, or as the krew plugin kubectl zen_cleaner."
+    - kind: fixed
+      description: "Release workflow: the CLI artifacts job could not read the release version from a transitive need, so the 0.1.26 CLI assets shipped misnamed (zen-cleaner--os-arch) with a broken krew manifest (spec.version v). 0.1.27 ships the correctly named set; the chart, image and signing were never affected."
     - kind: security
       description: "Release images are signed keylessly (Sigstore OIDC, identity constrained to this repository's release workflow) and the release fails if the signature or attestation is missing or does not verify."
   artifacthub.io/license: Apache-2.0
