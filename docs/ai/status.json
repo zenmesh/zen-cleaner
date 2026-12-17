@@ -1,7 +1,7 @@
 {
   "project": "zen-cleaner",
   "description": "Declarative Kubernetes cleanup controller",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "license": "Apache-2.0",
   "language": "Go",
   "go_version": "1.27.4",
@@ -70,7 +70,7 @@
     "Not production-live or publicly launched"
   ],
   "release": {
-    "chart": "oci://ghcr.io/zenmesh/charts/zen-cleaner:0.1.26",
+    "chart": "oci://ghcr.io/zenmesh/charts/zen-cleaner:0.1.27",
     "image": "ghcr.io/zenmesh/zen-cleaner@sha256:7458010a6833a84ec4ba0af0e24de029bb306d4b8da703d77586aee98ca5f317",
     "release_date": "2026-12-09",
     "validated_environments": [

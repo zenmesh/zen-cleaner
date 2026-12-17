@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.27] — 2026-12-17
+
+### Fixed
+
+- **CLI artifact naming** (#135): the release workflow's `cli` job declared only `chart` in `needs`, and GitHub Actions does not expose transitive needs' outputs — `needs.image.outputs.version` was empty, so the 0.1.26 CLI archives shipped misnamed (`zen-cleaner--<os>-<arch>.tar.gz`) and the attached krew manifest carried an invalid empty version. With `image` in `needs` the version resolves; 0.1.27 ships the correctly named set. The 0.1.26 chart, image, signing and attestation were never affected (that job resolves its version correctly). The broken `zen-cleaner.yaml` asset was removed from the 0.1.26 release (superseded by this set).
+
 ## [0.1.26] — 2026-12-17
 
 ### Added
