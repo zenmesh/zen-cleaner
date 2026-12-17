@@ -111,22 +111,23 @@ func sharedLabel(g *EmitGroup) (string, string) {
 			return "", ""
 		}
 	}
-	// deterministic pick: the lexicographically smallest surviving key/value
+	// deterministic pick: the lexicographically smallest surviving key,
+	// then its smallest value
+	if len(common) == 0 {
+		return "", ""
+	}
 	keys := make([]string, 0, len(common))
 	for k := range common {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	for _, k := range keys {
-		vals := common[k]
-		vs := make([]string, 0, len(vals))
-		for v := range vals {
-			vs = append(vs, v)
-		}
-		sort.Strings(vs)
-		return k, vs[0]
+	first := common[keys[0]]
+	vs := make([]string, 0, len(first))
+	for v := range first {
+		vs = append(vs, v)
 	}
-	return "", ""
+	sort.Strings(vs)
+	return keys[0], vs[0]
 }
 
 // candidateLabels looks the object's labels up in the emit-time universe.

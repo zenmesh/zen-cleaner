@@ -73,114 +73,151 @@ Exit codes (the zen standard): 0 ok · 1 failure (--fail-on-candidates
 included) · 2 usage · 3 remote non-2xx. Finding candidates is success.
 `
 
-// scanMain is the scan entry (the grammar front door routes `scan` here;
-// the standalone and krew paths arrive at the same function through the
-// pre-parser because the argument shape is identical). It never inspects
-// argv[0]. Returns the process exit code.
-func scanMain(args []string) int {
+// scanInvocation is the parsed, validated scan call (the three surfaces
+// translate their argv into exactly this).
+type scanInvocation struct {
+	all              bool
+	ns               string
+	out              string
+	olderThan        time.Duration
+	kubeconfig       string
+	kubeContext      string
+	recipes          string
+	limit            int64
+	maxObjects       int64
+	continueToken    string
+	emitPolicy       bool
+	emitPolicyDir    string
+	emitValues       bool
+	failOnCandidates bool
+}
+
+// scanParseFlags parses and validates the scan argv. Non-zero code means
+// a usage error (exit 2) — the message is already on stderr.
+func scanParseFlags(args []string) (*scanInvocation, int) {
 	fs := flag.NewFlagSet("scan", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	fs.Usage = func() { fmt.Fprint(os.Stderr, scanHelp+scanFlagsHelp) }
 
-	all := fs.Bool("all-namespaces", false, "")
-	fs.BoolVar(all, "A", false, "")
-	ns := fs.String("namespace", "", "")
-	fs.StringVar(ns, "n", "", "")
-	out := fs.String("output", "table", "")
-	fs.StringVar(out, "o", "table", "")
+	inv := &scanInvocation{}
+	fs.BoolVar(&inv.all, "all-namespaces", false, "")
+	fs.BoolVar(&inv.all, "A", false, "")
+	fs.StringVar(&inv.ns, "namespace", "", "")
+	fs.StringVar(&inv.ns, "n", "", "")
+	fs.StringVar(&inv.out, "output", "table", "")
+	fs.StringVar(&inv.out, "o", "table", "")
 	recipes := fs.String("recipe", "", "")
 	olderThan := fs.String("older-than", "24h", "")
-	kubeconfig := fs.String("kubeconfig", "", "")
-	kubeContext := fs.String("context", "", "")
-	limit := fs.Int64("limit", 500, "")
-	maxObjects := fs.Int64("max-objects", 50000, "")
-	continueToken := fs.String("continue", "", "")
-	emitPolicy := fs.Bool("emit-policy", false, "")
-	emitPolicyDir := fs.String("emit-policy-dir", "", "")
-	emitValues := fs.Bool("emit-helm-values", false, "")
-	failOnCandidates := fs.Bool("fail-on-candidates", false, "")
+	fs.StringVar(&inv.kubeconfig, "kubeconfig", "", "")
+	fs.StringVar(&inv.kubeContext, "context", "", "")
+	fs.Int64Var(&inv.limit, "limit", 500, "")
+	fs.Int64Var(&inv.maxObjects, "max-objects", 50000, "")
+	fs.StringVar(&inv.continueToken, "continue", "", "")
+	fs.BoolVar(&inv.emitPolicy, "emit-policy", false, "")
+	fs.StringVar(&inv.emitPolicyDir, "emit-policy-dir", "", "")
+	fs.BoolVar(&inv.emitValues, "emit-helm-values", false, "")
+	fs.BoolVar(&inv.failOnCandidates, "fail-on-candidates", false, "")
 	dryRun := fs.Bool("dry-run", false, "")
 	_ = dryRun // the affirmation: scan is read-only by construction
 
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprint(os.Stderr, scanHelp+scanFlagsHelp)
-		return 2
+		return nil, 2
 	}
 	if fs.NArg() > 0 {
 		fmt.Fprintf(os.Stderr, "scan: unexpected argument %q\n", fs.Arg(0))
 		fmt.Fprint(os.Stderr, scanHelp+scanFlagsHelp)
-		return 2
+		return nil, 2
 	}
-	if *all && strings.TrimSpace(*ns) != "" {
+	if inv.all && strings.TrimSpace(inv.ns) != "" {
 		fmt.Fprintln(os.Stderr, "scan: -A and -n are mutually exclusive")
-		return 2
+		return nil, 2
 	}
 	ttl, err := time.ParseDuration(*olderThan)
 	if err != nil || ttl <= 0 {
 		fmt.Fprintf(os.Stderr, "scan: invalid --older-than %q (use a positive Go duration, e.g. 24h, 168h)\n", *olderThan)
-		return 2
+		return nil, 2
 	}
-	switch *out {
+	inv.olderThan = ttl
+	switch inv.out {
 	case "table", "json", "yaml":
 	default:
-		fmt.Fprintf(os.Stderr, "scan: invalid -o %q (table|json|yaml)\n", *out)
-		return 2
+		fmt.Fprintf(os.Stderr, "scan: invalid -o %q (table|json|yaml)\n", inv.out)
+		return nil, 2
 	}
-	selected, err := scan.ParseRecipes(*recipes)
+	if _, err := scan.ParseRecipes(*recipes); err != nil {
+		fmt.Fprintf(os.Stderr, "scan: %v\n", err)
+		return nil, 2
+	}
+	inv.recipes = *recipes
+	if inv.emitPolicy && inv.all && strings.TrimSpace(inv.emitPolicyDir) == "" {
+		fmt.Fprintln(os.Stderr, "scan: --emit-policy with -A requires --emit-policy-dir (one file per namespace; no cluster-wide policy is invented)")
+		return nil, 2
+	}
+	return inv, 0
+}
+
+// scanMain is the scan entry (the grammar front door routes `scan` here;
+// the standalone and krew paths arrive at the same function through the
+// pre-parser because the argument shape is identical). It never inspects
+// argv[0]. Returns the process exit code.
+func scanMain(args []string) int {
+	inv, code := scanParseFlags(args)
+	if code != 0 {
+		return code
+	}
+	selected, err := scan.ParseRecipes(inv.recipes)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "scan: %v\n", err)
 		return 2
 	}
-	if *emitPolicy && *all && strings.TrimSpace(*emitPolicyDir) == "" {
-		fmt.Fprintln(os.Stderr, "scan: --emit-policy with -A requires --emit-policy-dir (one file per namespace; no cluster-wide policy is invented)")
-		return 2
-	}
-
-	ctx := context.Background()
-	result, err := scan.Run(ctx, scan.Options{
-		AllNamespaces: *all,
-		Namespace:     *ns,
-		Kubeconfig:    *kubeconfig,
-		Context:       *kubeContext,
+	result, err := scan.Run(context.Background(), scan.Options{
+		AllNamespaces: inv.all,
+		Namespace:     inv.ns,
+		Kubeconfig:    inv.kubeconfig,
+		Context:       inv.kubeContext,
 		Recipes:       selected,
-		OlderThan:     ttl,
-		Output:        *out,
-		Limit:         *limit,
-		MaxObjects:    *maxObjects,
-		ContinueToken: *continueToken,
+		OlderThan:     inv.olderThan,
+		Limit:         inv.limit,
+		MaxObjects:    inv.maxObjects,
+		ContinueToken: inv.continueToken,
 	})
 	if err != nil {
 		return scanExitError(err)
 	}
-
-	if *emitPolicy || *emitValues {
-		return scanEmit(result, *emitPolicy, *emitPolicyDir, *emitValues, ttl)
+	if inv.emitPolicy || inv.emitValues {
+		return scanEmit(result, inv.emitPolicy, inv.emitPolicyDir, inv.emitValues, inv.olderThan)
 	}
+	if err := scanRender(result, inv.out); err != nil {
+		fmt.Fprintf(os.Stderr, "scan: %v\n", err)
+		return 1
+	}
+	if inv.failOnCandidates && result.Candidate {
+		fmt.Fprintf(os.Stderr, "scan: candidates exist and --fail-on-candidates is set\n")
+		return 1
+	}
+	return 0
+}
 
-	switch *out {
+// scanRender writes the report in the requested format.
+func scanRender(result *scan.ScanResult, out string) error {
+	switch out {
 	case "json":
 		text, err := scan.RenderJSON(&result.Report)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "scan: %v\n", err)
-			return 1
+			return err
 		}
 		fmt.Print(text)
 	case "yaml":
 		text, err := scan.RenderYAML(&result.Report)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "scan: %v\n", err)
-			return 1
+			return err
 		}
 		fmt.Print(text)
 	default:
 		fmt.Print(scan.RenderTable(&result.Report))
 	}
-
-	if *failOnCandidates && result.Candidate {
-		fmt.Fprintf(os.Stderr, "scan: candidates exist and --fail-on-candidates is set\n")
-		return 1
-	}
-	return 0
+	return nil
 }
 
 // scanEmit renders the policy/values bridge. Policies go to stdout (one

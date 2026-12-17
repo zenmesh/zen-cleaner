@@ -77,28 +77,9 @@ func Run(ctx context.Context, opts Options) (*ScanResult, error) {
 	}
 	now := time.Now().UTC()
 
-	// namespace scope
-	namespaces := []string{}
-	scope := ""
-	switch {
-	case opts.AllNamespaces:
-		namespaces, err = clients.NamespaceList(ctx)
-		if err != nil {
-			return nil, &RemoteError{cause: fmt.Errorf("list namespaces: %w", err)}
-		}
-		scope = "all namespaces"
-	default:
-		ns := opts.Namespace
-		if ns == "" {
-			ns = clients.CurrentNamespace(opts.Kubeconfig, opts.Context)
-			scope = ns + " (the kubeconfig context's default namespace — pass -n or -A to widen)"
-		} else {
-			scope = ns
-		}
-		if ns == "" {
-			return nil, &UsageError{msg: "no namespace: the kubeconfig context binds none — pass -n <ns> or -A"}
-		}
-		namespaces = []string{ns}
+	namespaces, scope, err := resolveScope(ctx, clients, opts)
+	if err != nil {
+		return nil, err
 	}
 
 	labelsForEmit := map[string]map[string]string{}
@@ -138,7 +119,7 @@ func Run(ctx context.Context, opts Options) (*ScanResult, error) {
 		for _, kind := range kindOrder {
 			if truncatedFromToken {
 				// a resumed scan replays ONLY its recorded tail
-				if !(kind == resume.Kind && ns == resume.Namespace) {
+				if kind != resume.Kind || ns != resume.Namespace {
 					continue
 				}
 				truncatedFromToken = false // the tail runs once
@@ -152,42 +133,19 @@ func Run(ctx context.Context, opts Options) (*ScanResult, error) {
 			if resume.Kind == kind && resume.Namespace == ns && resume.Continue != "" {
 				cont = resume.Continue
 			}
-			for {
-				if scannedObjects >= opts.MaxObjects {
-					report.Truncated = true
-					report.ContinueToken = encodePageToken(paginationToken{Kind: kind, Namespace: ns, Continue: cont})
-					break
-				}
-				page := opts.Limit
-				if page <= 0 {
-					page = 500
-				}
-				if remaining := opts.MaxObjects - scannedObjects; page > remaining {
-					page = remaining
-				}
-				pageOpts := metav1.ListOptions{Limit: page, Continue: cont}
-
-				batch, fetchedCont, err := listKind(ctx, clients, kind, ns, pageOpts)
-				if err != nil {
-					if apierrors.IsForbidden(err) {
-						report.Skipped = append(report.Skipped, Skipped{Namespace: ns, Kind: kind, Reason: "no permission (Forbidden) — absence of data is not zero"})
-						break
-					}
-					return nil, &RemoteError{cause: fmt.Errorf("list %s/%s: %w", strings.ToLower(kind)+"s", ns, err)}
-				}
-				cont = fetchedCont
-				scannedObjects += int64(len(batch.items))
-				for _, obj := range batch.items {
-					labelsForEmit[labelKeyOf(obj.GetNamespace(), kind, obj.GetName())] = obj.GetLabels()
-				}
-				cands, excl := evaluate(kind, batch, probes, refs, opts.OlderThan, now)
-				report.Candidates = append(report.Candidates, cands...)
-				report.Excluded = append(report.Excluded, excl...)
-				if cont == "" {
-					break
-				}
+			truncated, err := scanKindPages(ctx, clients, kind, ns, opts, probes, refs, now, cont, &pageState{
+				scanned:  &scannedObjects,
+				labels:   labelsForEmit,
+				cands:    &report.Candidates,
+				excluded: &report.Excluded,
+				skipped:  &report.Skipped,
+			})
+			if err != nil {
+				return nil, err
 			}
-			if report.Truncated {
+			if truncated != "" {
+				report.Truncated = true
+				report.ContinueToken = truncated
 				break
 			}
 		}
@@ -204,6 +162,77 @@ func Run(ctx context.Context, opts Options) (*ScanResult, error) {
 		Candidate:     report.Summary.TotalCandidates > 0,
 		LabelsForEmit: labelsForEmit,
 	}, nil
+}
+
+// resolveScope decides the namespace set the scan observes and the human
+// scope label the report carries.
+func resolveScope(ctx context.Context, clients *Clients, opts Options) ([]string, string, error) {
+	if opts.AllNamespaces {
+		namespaces, err := clients.NamespaceList(ctx)
+		if err != nil {
+			return nil, "", &RemoteError{cause: fmt.Errorf("list namespaces: %w", err)}
+		}
+		return namespaces, "all namespaces", nil
+	}
+	ns := opts.Namespace
+	if ns == "" {
+		ns = clients.CurrentNamespace(opts.Kubeconfig, opts.Context)
+	}
+	if ns == "" {
+		return nil, "", &UsageError{msg: "no namespace: the kubeconfig context binds none — pass -n <ns> or -A"}
+	}
+	if opts.Namespace == "" {
+		return []string{ns}, ns + " (the kubeconfig context's default namespace — pass -n or -A to widen)", nil
+	}
+	return []string{ns}, ns, nil
+}
+
+// pageState threads the scan accumulators through the page loop (the
+// alternative — a closure web — reads worse at this size).
+type pageState struct {
+	scanned  *int64
+	labels   map[string]map[string]string
+	cands    *[]Candidate
+	excluded *[]Excluded
+	skipped  *[]Skipped
+}
+
+// scanKindPages lists one (kind, namespace) through its pages, feeding
+// the accumulators. Returns a resume token when the max-objects cap
+// truncated the scan mid-kind, "" when the kind completed. Non-Forbidden
+// API failures propagate as RemoteError (never masked).
+func scanKindPages(ctx context.Context, clients *Clients, kind, ns string, opts Options, probes []RecipeName, refs *ReferenceSet, now time.Time, cont string, st *pageState) (string, error) {
+	for {
+		if *st.scanned >= opts.MaxObjects {
+			return encodePageToken(paginationToken{Kind: kind, Namespace: ns, Continue: cont}), nil
+		}
+		page := opts.Limit
+		if page <= 0 {
+			page = 500
+		}
+		if remaining := opts.MaxObjects - *st.scanned; page > remaining {
+			page = remaining
+		}
+		batch, fetchedCont, err := listKind(ctx, clients, kind, ns, metav1.ListOptions{Limit: page, Continue: cont})
+		if err != nil {
+			if apierrors.IsForbidden(err) {
+				*st.skipped = append(*st.skipped, Skipped{Namespace: ns, Kind: kind, Reason: "no permission (Forbidden) — absence of data is not zero"})
+				return "", nil
+			}
+			return "", &RemoteError{cause: fmt.Errorf("list %s/%s: %w", strings.ToLower(kind)+"s", ns, err)}
+		}
+		cont = fetchedCont
+		*st.scanned += int64(len(batch.items))
+		for _, obj := range batch.items {
+			st.labels[labelKeyOf(obj.GetNamespace(), kind, obj.GetName())] = obj.GetLabels()
+		}
+		cands, excl := evaluate(kind, batch, probes, refs, opts.OlderThan, now)
+		*st.cands = append(*st.cands, cands...)
+		*st.excluded = append(*st.excluded, excl...)
+		if cont == "" {
+			return "", nil
+		}
+	}
 }
 
 // metadataBatch is one page of one kind, already in the right shape.
