@@ -200,7 +200,7 @@ var Registry = []Operation{
 		OCC:                 "n/a (read-only)",
 		DestructiveCeremony: "none",
 		Bindings: map[Surface]string{
-			SurfaceCLI: "zen cleaner scan (the zen grammar; the same binary serves zen-cleaner scan standalone and kubectl zen_cleaner scan via krew — argv[0]-agnostic; exit codes 0/1/2/3 with opt-in --fail-on-candidates)",
+			SurfaceCLI: "zen cleaner scan (the zen grammar; the same binary serves zen-cleaner scan standalone and kubectl zen-cleaner scan via krew — argv[0]-agnostic; exit codes 0/1/2/3 with opt-in --fail-on-candidates)",
 			SurfaceMCP: "the scan / explain_candidate / emit_policy tools (the `mcp serve` stdio server — read-only; no HTTP listener; the 12-18 MCP ticket)",
 		},
 		AbsentSurfaces: map[Surface]string{

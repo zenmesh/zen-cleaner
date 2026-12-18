@@ -54,7 +54,7 @@ the controller. One binary, three invocations, identical behavior:
 ```bash
 zen cleaner scan ...            # via the zen dispatcher
 zen-cleaner scan ...            # standalone — no zen, no controller, nothing installed
-kubectl zen_cleaner scan ...    # the krew-installed plugin (same binary)
+kubectl zen-cleaner scan ...    # the krew-installed plugin (same binary)
 ```
 
 60-second tour against a real cluster (your kubeconfig, your identity):

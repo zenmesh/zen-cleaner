@@ -56,6 +56,27 @@ chart annotations) passes an IP term review before it lands — say what
 the product does, never how the internals work, and never reference
 internal workspace paths in public text.
 
+## The naming law — prefix on surfaces, underscore only in the filename
+
+Anything that lands on PATH or in kubectl's plugin namespace carries the
+full prefix: `zen-cleaner`, `zen-meerkat`, and the same shape for future
+products. The short token (`zen cleaner scan`) belongs ONLY inside the
+`zen` dispatcher's grammar.
+
+Kubectl plugin filenames use the underscore — `kubectl-zen_cleaner` is
+the correct and required `bin:` name (the archive file, the krew
+manifest's `bin:` field, and the plugin's on-disk filename all keep it).
+Kubectl maps underscores in plugin filenames to dashes in invocation, so
+the user-facing invocation is ALWAYS written `kubectl zen-cleaner scan`
+— never `kubectl zen_cleaner`. Documentation, help texts, and examples
+teach the dashed invocation; the underscore appears only where the
+literal filename is meant. Metric names (`zen_cleaner_*`) follow the
+Prometheus naming law (underscores are mandatory there) and are part of
+the published metric API — renaming them is a breaking change.
+
+Do not "fix" the underscore filename in a future sweep — this law is
+the record of why it is correct.
+
 ## No internal process language on public surfaces
 
 This repository is public; internal process vocabulary never appears in
