@@ -225,9 +225,9 @@ jobs:
   # SAME release, with checksums, LICENSE in every archive, and the SAME
   # binary doubling as the krew plugin (kubectl-zen_cleaner). One artifact
   # set, one release cadence — krew packaging is additive distribution and
-  # never forks the command set. The krew-index PR remains a separate
-  # owner decision (case-by-case admission); this job only publishes the
-  # manifest ASSET.
+  # never forks the command set. The krew-index submission remains a
+  # separate publication step (subject to the index's own review); this
+  # job only publishes the manifest ASSET.
   cli:
     # BOTH explicit needs: GitHub Actions does not expose TRANSITIVE needs'
     # outputs — with only `chart` in needs, needs.image.outputs.version was

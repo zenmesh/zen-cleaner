@@ -2,9 +2,9 @@
 
 package main
 
-// THE ZEN GRAMMAR (the 12-15 unified CLI, the fleet standard — the design:
-// coordination/DESIGN-ZEN-CLI-20261215.md): zen-cleaner's binary name
-// already matches the zen plugin convention, so the grammar is a
+// THE ZEN GRAMMAR (the unified `zen` CLI convention shared by the
+// zen-mesh tool CLIs): zen-cleaner's binary name already matches the zen
+// plugin convention, so the grammar is a
 // PRE-PARSER over os.Args: the resource words translate to the
 // equivalent flag verbs before flag.Parse runs. The flag flow stays the
 // single implementation — the grammar is a front door, never a second

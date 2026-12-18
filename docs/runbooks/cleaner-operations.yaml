@@ -61,7 +61,7 @@ runbooks:
       - leadership gauge exactly one 1 across replicas
       - safety refusal counters stable at expected baselines
     recovery_criteria: ["eligible backlog drained", "no deletion failures over one full cycle", "single leader"]
-    escalation: cleaner lane owner; production incidents escalate to Leonardo
+    escalation: the maintainers (zen@zen-mesh.io); production incidents escalate to the maintainers
     evidence_required: ["deletion counters before/after", "policy revisions", "refusal reason series"]
     related_objects: [zencleanerpolicy, observations]
     related_operations: [cleanup]

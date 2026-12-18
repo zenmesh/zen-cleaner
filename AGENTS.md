@@ -52,7 +52,26 @@ Tag-gated workflow (see RELEASING.md): version files move TOGETHER —
 Chart.yaml version+appVersion, values.yaml tag, README install, llms.txt
 `**Version:**`, docs/ai/status.json version+release.chart. Tags are
 immutable; fixes ship as the next patch. Public text (README, llms.txt,
-chart annotations) passes the IP term check
-(`python3 zen-mgmt/scripts/ip_public_term_check.py --text <file>` from
-the workspace root) before it lands — say what the product does, never
-how the internals work.
+chart annotations) passes an IP term review before it lands — say what
+the product does, never how the internals work, and never reference
+internal workspace paths in public text.
+
+## No internal process language on public surfaces
+
+This repository is public; internal process vocabulary never appears in
+code comments, YAML comments, docs, READMEs, runbooks, or workflow
+comments. Every artifact carries RATIONALE, not attribution:
+
+- No names of maintainers, reviewers, or anyone from the wider internal
+  workspace; no "owner decision", "per the ticket", "tranche", "lane",
+  "stop rule", "report-back", or references to internal coordination
+  documents or directories (design docs, workspace scripts).
+- Replace WHO decided with WHY it is the way it is: "(X, someone's
+  decision)" becomes the reason X is the default — the constraint it
+  satisfies, the failure it prevents, the incident it learned from.
+- History stays in git history and the CHANGELOG's factual release
+  records; governance files (MAINTAINERS and similar) are where a name
+  legitimately belongs.
+- Every new comment/doc passes the same test before it lands: could a
+  first-time external reader understand it with zero internal context?
+  If not, rewrite it until they can.
