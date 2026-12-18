@@ -10,8 +10,6 @@ package main
 // single implementation — the grammar is a front door, never a second
 // engine.
 //
-//   zen cleaner entitlements get   → -entitlement-status (the CleanerGate
-//                                    posture; the read-only family)
 //   zen cleaner health get         → -health-summary (the process posture)
 //   zen cleaner scan ...           → the read-only scan (the policy
 //                                    generator; its own flag flow)
@@ -30,7 +28,7 @@ import (
 // zenResources is the grammar's resource vocabulary (the typed absent
 // surfaces live in internal/ops — a resource outside this set is a new
 // OPERATION requiring its own admission, per the ops registry law).
-var zenResources = []string{"entitlements", "health", "config"}
+var zenResources = []string{"health", "config"}
 
 // applyZenGrammar translates the zen-grammar arguments into the
 // equivalent flag verbs. Returns true when the grammar handled the
@@ -57,13 +55,10 @@ func applyZenGrammar(args []string) (bool, int) {
 		fmt.Fprintln(os.Stderr, "usage: zen cleaner mcp serve")
 		return true, 2
 	case "entitlements":
-		if len(args) >= 2 && args[1] == "get" {
-			rest := []string{}
-			rest = append(rest, args[2:]...)
-			os.Args = append([]string{os.Args[0], "-entitlement-status"}, rest...)
-			return false, 0 // fall through to the flag flow with the verb set
-		}
-		fmt.Fprintln(os.Stderr, "usage: zen cleaner entitlements get")
+		// the entitlement posture is not part of the standalone OSS
+		// binary (the flag does not exist — falling through here would
+		// silently START THE CONTROLLER on the typo'd command)
+		fmt.Fprintln(os.Stderr, "usage: zen cleaner [scan | mcp serve | health get | config validate]")
 		return true, 2
 	case "health":
 		if len(args) >= 2 && args[1] == "get" {
