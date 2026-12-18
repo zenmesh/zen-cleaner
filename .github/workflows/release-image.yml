@@ -207,7 +207,7 @@ jobs:
           set -euo pipefail
           GO_DIRECTIVE="$(awk '$1 == "go" {print $2}' go.mod)"
           BASE_DIGEST="$(awk '/^FROM golang@/ {print $2}' Dockerfile)"
-          printf '## Zen Cleaner %s\n\nImage: `ghcr.io/zenmesh/zen-cleaner@%s`\n\nChart: `oci://ghcr.io/zenmesh/charts/zen-cleaner` version `%s`\n\nBuilder: Go %s (go.mod); builder base image digest `%s`\n\nIndependent Apache-2.0 Kubernetes cleanup controller. This is a 0.x release with a v1alpha1 policy API; review the repository install and safety guidance.\n' "$VERSION" "$IMAGE_DIGEST" "$VERSION" "$GO_DIRECTIVE" "$BASE_DIGEST" > /tmp/notes.md
+          printf '## Zen Cleaner %s\n\nImage: `ghcr.io/zenmesh/zen-cleaner@%s`\n\nChart: `oci://ghcr.io/zenmesh/charts/zen-cleaner` version `%s`\n\nBuilder: Go %s (go.mod); builder base image digest `%s`\n\nProvenance, one anonymous command: `scripts/verify-release.sh %s` (archive hashes, the image digest, the keyless signature, the SBOM attestation, the source commit — exit 0 only when everything passed).\n\nIndependent Apache-2.0 Kubernetes cleanup controller. This is a 0.x release with a v1alpha1 policy API; review the repository install and safety guidance.\n' "$VERSION" "$IMAGE_DIGEST" "$VERSION" "$GO_DIRECTIVE" "$BASE_DIGEST" "$VERSION" > /tmp/notes.md
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             if [[ "$VERSION" == *-* ]]; then
               gh release create "$RELEASE_TAG" --verify-tag --prerelease --title "Zen Cleaner $VERSION" --notes-file /tmp/notes.md
