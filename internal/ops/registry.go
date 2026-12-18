@@ -113,10 +113,10 @@ var Registry = []Operation{
 		DestructiveCeremony: "none",
 		Bindings: map[Surface]string{
 			SurfaceK8s: "in-process (the reconciler's ExecuteWithReceipt calls Admit before the delete path)",
-			SurfaceCLI: "zen cleaner entitlements get (the fail-closed snapshot verification + the identity render; verified live s105/s121; the 12-15 zen grammar)",
 			SurfaceMCP: "the entitlement_status tool (the read-only family; the stdio posture answers the empty body when no provider is wired)",
 		},
 		AbsentSurfaces: map[Surface]string{
+			SurfaceCLI: "the entitlement posture verb is NOT part of the standalone OSS binary — the -entitlement-status flag was not carried into the standalone restore (ee8afc7), the grammar route refused loudly (2026-12-18), and the quota/metering vocabulary stays off the public surfaces",
 			SurfaceAPI: "no REST admission route",
 			SurfaceUI:  "no console screen",
 		},

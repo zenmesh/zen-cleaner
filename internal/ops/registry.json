@@ -25,7 +25,6 @@
    "idempotency": "the check is pure; the metered usage counts once per admission",
    "auth": "the verified policy snapshot (the entitlegate's generation binding)",
    "bindings": {
-    "cli": "zen cleaner entitlements get (the fail-closed snapshot verification + the identity render; verified live s105/s121; the 12-15 zen grammar)",
     "mcp": "the entitlement_status tool (the read-only family; the stdio posture answers the empty body when no provider is wired)",
     "k8s": "in-process (the reconciler's ExecuteWithReceipt calls Admit before the delete path)"
    }

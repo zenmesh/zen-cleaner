@@ -33,15 +33,15 @@ unified CLI grammar (kubectl-aligned verbs; `zen` is the dispatcher — any
 `zen-<product>` binary on PATH participates):
 
 ```bash
-zen cleaner entitlements get   # the CleanerGate posture (policy -> quota -> metered usage)
 zen cleaner health get         # the process-local posture (version/commit/uptime)
 zen cleaner config validate    # validate the example/policy configs (delegates to validate-examples)
 ```
 
-The verbs are also available directly as the binary flags
-(`-entitlement-status`, `-health-summary`) and via `validate-examples`.
-Deletion itself is **k8s-native by design**: the Cleanup CRD reconciliation
-is the only mutation path — there is no REST/CLI deletion verb.
+The verbs are also available directly as the binary flag
+(`-health-summary`) and via `validate-examples`. Deletion itself is
+**k8s-native by design**: the Cleanup CRD reconciliation is the only
+mutation path — there is no REST/CLI deletion verb. The read-only
+surfaces an AI agent can operate are `scan` and the MCP server below.
 
 ## Scan — see what would be cleaned, before installing anything
 
@@ -139,10 +139,14 @@ Configure a generic MCP client:
 }
 ```
 
+To act on a scan, commit the emitted policy to your GitOps repo and let
+Argo CD/Flux apply it after review — writes flow through GitOps like
+every other cluster change.
+
 Scan is facts; deletion is policy (the CRD reconciliation); scheduling,
 fleet aggregation, costing, notifications, approvals, and remediation
 orchestration belong to other products — this server carries none of
-them.
+them. A read-write MCP is explicitly not planned without proper auth.
 
 ## Quick start
 
@@ -152,7 +156,7 @@ policy below targets ConfigMaps; Jobs are the other default-validated kind):
 
 ```bash
 helm upgrade --install zen-cleaner \
-  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.27 \
+  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.28 \
   --namespace zen-cleaner-system --create-namespace \
   --set rbac.targetKinds[0].group=batch --set rbac.targetKinds[0].resource=jobs \
   --set-string rbac.targetKinds[1].group= --set-string rbac.targetKinds[1].resource=configmaps \

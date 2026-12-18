@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.28] — 2026-12-18
+
+### Added
+
+- **MCP surface for AI agents** (#137): `zen-cleaner mcp serve` (stdio) exposes exactly three read-only tools — `scan`, `explain_candidate`, `emit_policy`. No write path exists in the server (pinned by a source-contract test); emitted policies are always dry-run; ConfigMaps and Secrets are listed metadata-only so their values are never received; unlistable namespaces are honest `skipped` entries; every tool call is bounded server-side (timeout, namespace cap, object cap, result cap). See the README's MCP section.
+
+### Fixed
+
+- The `zen cleaner entitlements get` grammar route refused loudly instead of silently starting the controller: the entitlement posture is not part of the standalone OSS binary (the flag was not carried into the standalone restore; the README line and the registry binding were corrected — no quota/metering language on the public surfaces).
+
 ## [0.1.27] — 2026-12-17
 
 ### Fixed

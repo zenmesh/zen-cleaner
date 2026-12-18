@@ -14,16 +14,7 @@ func TestApplyZenGrammar_Translations(t *testing.T) {
 	old := os.Args
 	defer func() { os.Args = old }()
 
-	handled, code := applyZenGrammar([]string{"entitlements", "get"})
-	if handled || code != 0 {
-		t.Fatalf("entitlements get: handled=%v code=%d, want fall-through to the flag flow", handled, code)
-	}
-	if len(os.Args) < 2 || os.Args[1] != "-entitlement-status" {
-		t.Fatalf("os.Args = %v, want -entitlement-status injected", os.Args)
-	}
-
-	os.Args = old
-	handled, code = applyZenGrammar([]string{"health", "get"})
+	handled, code := applyZenGrammar([]string{"health", "get"})
 	if handled || code != 0 {
 		t.Fatalf("health get: handled=%v code=%d", handled, code)
 	}
@@ -32,13 +23,18 @@ func TestApplyZenGrammar_Translations(t *testing.T) {
 	}
 }
 
-// TestApplyZenGrammar_Refusals — the bounded usage refusals.
+// TestApplyZenGrammar_Refusals — the bounded usage refusals. The
+// entitlement posture is not part of the standalone OSS binary: the
+// resource refuses LOUDLY instead of falling through (a fall-through on
+// the typo'd command would silently start the controller).
 func TestApplyZenGrammar_Refusals(t *testing.T) {
 	for _, args := range [][]string{
 		{"entitlements"},
+		{"entitlements", "get"},
+		{"entitlements", "delete"}, // the deletion verb does not exist (MUTATION ops are k8s-native)
 		{"health"},
 		{"config"},
-		{"entitlements", "delete"}, // the deletion verb does not exist (MUTATION ops are k8s-native)
+		{"mcp"},
 	} {
 		if handled, _ := applyZenGrammar(args); !handled {
 			t.Fatalf("%v: expected the grammar to handle (bounded refusal)", args)
@@ -58,7 +54,7 @@ func TestApplyZenGrammar_FallThrough(t *testing.T) {
 
 // TestCompleteZen — the position-derived completions.
 func TestCompleteZen(t *testing.T) {
-	if out := completeZen([]string{""}); !contains(out, "entitlements") || !contains(out, "health") {
+	if out := completeZen([]string{""}); !contains(out, "scan") || !contains(out, "mcp") || !contains(out, "health") {
 		t.Fatalf("resource completions = %q", out)
 	}
 	if out := completeZen([]string{"health", ""}); !contains(out, "get") {
