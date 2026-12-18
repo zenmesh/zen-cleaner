@@ -1,4 +1,4 @@
-"""Behavioral battery for scripts/push-artifacthub-metadata.py (P0 tranche).
+"""Behavioral battery for scripts/push-artifacthub-metadata.py.
 
 Runs the script as a SUBPROCESS against a local stub impersonating a
 registry (token endpoint, blob uploads, manifest PUT) so the exact artifact

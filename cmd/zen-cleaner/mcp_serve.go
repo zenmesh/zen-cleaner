@@ -13,9 +13,9 @@ import (
 
 // mcpServeHelp is STATIC — byte-identical across the three invocation
 // surfaces (the argv[0]-agnostic law). Stdio transport ONLY: there is no
-// HTTP listener and this tranche must never grow one (the ticket's
-// boundary law — a standing network API on a tool that inventories
-// Secret metadata is an attack surface OSS cleaner does not need).
+// HTTP listener and this surface must never grow one (the boundary law:
+// a standing network API on a tool that inventories Secret metadata is
+// an attack surface an OSS cleaner does not need).
 const mcpServeHelp = `zen-cleaner mcp serve — the read-only scan MCP server (stdio)
 
 Serves exactly three tools to an AI agent over the MCP stdio transport:

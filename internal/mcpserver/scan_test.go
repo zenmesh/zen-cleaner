@@ -12,8 +12,7 @@ import (
 // TestScanServerSourceContract_NoWritePath pins the read-only law at the
 // source level: the scan MCP server file contains NO Kubernetes write
 // call — no Create/Update/Patch/Delete on any client, and no apply
-// helper. The ticket's law 1 (read-only) is a source guarantee, not a
-// behavior claim.
+// helper. The read-only law is a source guarantee, not a behavior claim.
 func TestScanServerSourceContract_NoWritePath(t *testing.T) {
 	src, err := os.ReadFile(filepath.Join("scan.go"))
 	if err != nil {
@@ -32,7 +31,7 @@ func TestScanServerSourceContract_NoWritePath(t *testing.T) {
 	}
 }
 
-// TestToolListExactlyThree pins the ticket's "exactly these three; no
+// TestToolListExactlyThree pins the exact tool family: exactly these three; no
 // others".
 func TestToolListExactlyThree(t *testing.T) {
 	srv, err := NewScan(ScanOptions{})
@@ -73,7 +72,7 @@ func TestCallErrorsAreStructured(t *testing.T) {
 	}
 }
 
-// TestEmitPolicyDryRunUnconditional pins the ticket's hardest emit law:
+// TestEmitPolicyDryRunUnconditional pins the strictest emit law:
 // NO input removes dryRun. The emit renderer is the shared one (already
 // dryRun-hardcoded); the MCP path must not grow an override.
 func TestEmitPolicyDryRunUnconditional(t *testing.T) {

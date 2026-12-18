@@ -86,7 +86,7 @@ type Recorder struct {
 func NewRecorder(client kubernetes.Interface, component string) *Recorder {
 	// Create event broadcaster
 	eventBroadcaster := record.NewBroadcaster()
-	// THE EVENT-WIRING LAW (2026-10-29, demo-discrepancy owner decision P2):
+	// THE EVENT-WIRING LAW (learned from a live demo discrepancy):
 	// the API sink cannot deliver events while the API is unreachable — the
 	// exact condition APIUnreachable reports (NetworkPolicy-enforced egress
 	// rejection, endpoint loss). The structured-logging sink was removed on

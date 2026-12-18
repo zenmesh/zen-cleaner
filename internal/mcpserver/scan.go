@@ -44,8 +44,7 @@ const (
 	ResultTextCap      = 1 << 20 // 1 MiB of tool-result text
 )
 
-// ScanToolNames is the EXACT tool family (the ticket: "exactly these
-// three; no others").
+// ScanToolNames is the EXACT tool family (exactly these three; no others).
 var ScanToolNames = []string{"scan", "explain_candidate", "emit_policy"}
 
 // ScanOptions carries the server construction inputs (the caller's
