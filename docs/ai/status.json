@@ -71,8 +71,8 @@
   ],
   "release": {
     "chart": "oci://ghcr.io/zenmesh/charts/zen-cleaner:0.1.28",
-    "image": "ghcr.io/zenmesh/zen-cleaner@sha256:8c50baab7e18965bfcbfaee0006409276ddc147f9eab6bce96164b6cdd3e0a37",
-    "release_date": "2026-12-17",
+    "image": "ghcr.io/zenmesh/zen-cleaner@sha256:0998e7b16528207445a139594b14ebc81fd65b5734977bf534d0d5fa6cc500bc",
+    "release_date": "2026-12-18",
     "validated_environments": [
       "k3s v1.37.0 (kube-router netpol)",
       "k3s v1.35.5 (kube-router netpol)",
