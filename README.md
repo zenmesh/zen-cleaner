@@ -108,6 +108,42 @@ prompts, structured errors, deterministic JSON (`-o json`, schema
 cluster state. Read the report, emit with `--emit-policy`, apply with
 `kubectl`, and leave every `dryRun` flip to a human.
 
+## MCP — the scan surface for AI agents
+
+`zen-cleaner mcp serve` exposes the scan to an AI agent over the MCP
+stdio transport — exactly three read-only tools, nothing else:
+
+| Tool | What it answers |
+|------|-----------------|
+| `scan` | the read-only cluster scan (the `zen-cleaner.scan/v1` JSON; ConfigMaps and Secrets listed metadata-only — their values are never received) |
+| `explain_candidate` | why one object grades the way it does: exclusion status, owner, age vs the TTL, terminal state, the reference checks and their limits |
+| `emit_policy` | dryRun-only `ZenCleanerPolicy` YAML as text (one per kind+namespace; selectors never broader than the scan). `dryRun: true` is unconditional — no input removes it, and the tool never applies anything. |
+
+**Read-only, always**: there is no delete/patch/apply path in this
+server; the agent's authority is exactly the operator's RBAC — the
+server adds no privilege of its own. Errors are machine-readable (code +
+message), never interactive; unlistable namespaces are honest
+`skipped` entries, never a clean-looking result; every tool call is
+bounded server-side (timeout, namespace cap, object cap, result cap).
+
+Configure a generic MCP client:
+
+```json
+{
+  "mcpServers": {
+    "zen-cleaner": {
+      "command": "zen-cleaner",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+Scan is facts; deletion is policy (the CRD reconciliation); scheduling,
+fleet aggregation, costing, notifications, approvals, and remediation
+orchestration belong to other products — this server carries none of
+them.
+
 ## Quick start
 
 **1. Install** — the released chart pins the released image by digest. This

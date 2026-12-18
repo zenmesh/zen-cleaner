@@ -1,0 +1,58 @@
+# zen-cleaner — AI agent context
+
+The only OSS product in the Zen Mesh fleet (Apache-2.0, public). A
+Kubernetes cleanup controller: declarative `ZenCleanerPolicy` CRDs drive
+TTL-based deletion through reconciliation — that is the ONLY mutation
+path. Everything else about this repository is read-only.
+
+## The two laws that outrank convenience
+
+1. **Read-only operator surfaces.** No CLI verb, MCP tool, or API route
+   may delete, patch, apply, schedule, or mutate. The CLI's only write is
+   a local file the user redirects. Scan and the MCP server list
+   ConfigMaps/Secrets metadata-only: their VALUES are never received,
+   not merely not printed. Deletion stays k8s-native via the CRD.
+2. **The advanced product boundary.** Scheduling/recurring scans, fleet
+   aggregation, costing, notifications, approval workflows, and
+   remediation orchestration belong to a SEPARATE product. Never add
+   them here, not even as "small extras" — if an implementation seems to
+   need one, stop and report. (Do not name that vocabulary in code or
+   comments; the private-scope guard refuses it.)
+
+## Build, test, verify
+
+```bash
+go build ./...
+go vet ./...
+gofmt -l .            # must be empty
+go test -race ./...
+go run ./cmd/zen-cleaner qualify --in-process   # the deterministic battery, exit 0
+```
+
+The repo guards (test/repo) pin the fleet laws: the exported-API
+baseline (`ZEN_CLEANER_API_BASELINE_UPDATE=1` to refresh, then review the
+diff), the first-party package allowlist, the private-vocabulary scan,
+and the ops-registry sync (`ZEN_CLEANER_OPS_REGISTRY_DOC_UPDATE=1`
+regenerates docs/architecture/operation-registry.json — commit it with
+the registry change; the registry-update-on-touch law applies).
+
+## Surfaces
+
+- Controller: the reconciler (headless, in-cluster; the CRD is the API).
+- CLI: the zen grammar front door (`zen cleaner <resource> <verb>`) — a
+  pre-parser over the flag flow; the flags are the single implementation.
+  Process verbs: `scan`, `mcp serve`. Exit codes: 0 ok · 1 failure ·
+  2 usage · 3 remote non-2xx.
+- MCP: `zen-cleaner mcp serve` — stdio only, exactly three read-only
+  tools (scan / explain_candidate / emit_policy). No HTTP listener.
+
+## Releases
+
+Tag-gated workflow (see RELEASING.md): version files move TOGETHER —
+Chart.yaml version+appVersion, values.yaml tag, README install, llms.txt
+`**Version:**`, docs/ai/status.json version+release.chart. Tags are
+immutable; fixes ship as the next patch. Public text (README, llms.txt,
+chart annotations) passes the IP term check
+(`python3 zen-mgmt/scripts/ip_public_term_check.py --text <file>` from
+the workspace root) before it lands — say what the product does, never
+how the internals work.

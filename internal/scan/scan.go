@@ -75,6 +75,13 @@ func Run(ctx context.Context, opts Options) (*ScanResult, error) {
 	if err != nil {
 		return nil, &TransportError{cause: err}
 	}
+	return RunWithClients(ctx, clients, opts)
+}
+
+// RunWithClients is Run over the injected clients (the MCP server
+// constructs its clients once at startup; the tests inject fakes — the
+// engine logic is identical for both).
+func RunWithClients(ctx context.Context, clients *Clients, opts Options) (*ScanResult, error) {
 	now := time.Now().UTC()
 
 	namespaces, scope, err := resolveScope(ctx, clients, opts)

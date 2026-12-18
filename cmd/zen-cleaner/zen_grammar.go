@@ -47,6 +47,15 @@ func applyZenGrammar(args []string) (bool, int) {
 		// collide). Same function for every invocation surface: the
 		// behavior is argv[0]-agnostic.
 		return true, scanMain(args[1:])
+	case "mcp":
+		// the resource `mcp` + the process verb `serve`: the scan MCP
+		// server (stdio; exactly three read-only tools). Explicit
+		// invocation IS the opt-in — no env gate on this surface.
+		if len(args) >= 2 && args[1] == "serve" {
+			return true, mcpServeMain(args[2:])
+		}
+		fmt.Fprintln(os.Stderr, "usage: zen cleaner mcp serve")
+		return true, 2
 	case "entitlements":
 		if len(args) >= 2 && args[1] == "get" {
 			rest := []string{}
@@ -98,9 +107,9 @@ func completeZen(args []string) string {
 	}
 	var out []string
 	if len(args) <= 1 {
-		out = append([]string{"scan"}, zenResources...)
-	} else if args[0] == "scan" {
-		out = nil // the scan flags complete through --help (the static text)
+		out = append([]string{"scan", "mcp"}, zenResources...)
+	} else if args[0] == "scan" || args[0] == "mcp" {
+		out = nil // the scan/mcp-serve flags complete through --help (the static text)
 	} else {
 		switch args[0] {
 		case "entitlements", "health":
