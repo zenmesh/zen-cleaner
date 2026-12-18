@@ -39,7 +39,7 @@ no privilege of its own.
 Invocations (identical behavior, same binary):
   zen cleaner mcp serve ...       # via the zen dispatcher
   zen-cleaner mcp serve ...       # standalone
-  kubectl zen_cleaner mcp serve   # the krew-installed plugin
+  kubectl zen-cleaner mcp serve   # the krew-installed plugin
 
 Flags:
       --kubeconfig <path>   explicit kubeconfig (default: standard rules)

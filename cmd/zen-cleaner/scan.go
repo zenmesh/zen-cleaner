@@ -16,7 +16,7 @@ import (
 )
 
 // scanHelp is STATIC text — byte-identical on every invocation surface
-// (zen cleaner scan / zen-cleaner scan / kubectl zen_cleaner scan): the
+// (zen cleaner scan / zen-cleaner scan / kubectl zen-cleaner scan): the
 // argv[0]-agnostic law. Scan is read-only: it never deletes, never
 // patches; its only write is a local file the user redirects.
 const scanHelp = `zen-cleaner scan — read-only cluster scan: policy generator + report
@@ -30,7 +30,7 @@ metadata-only: Secret VALUES are never received, not merely not printed.
 Invocations (identical behavior, same binary):
   zen cleaner scan ...            # via the zen dispatcher
   zen-cleaner scan ...            # standalone
-  kubectl zen_cleaner scan ...    # the krew-installed kubectl plugin
+  kubectl zen-cleaner scan ...    # the krew-installed kubectl plugin
 
 Usage:
   scan -A

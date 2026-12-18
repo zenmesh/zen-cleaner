@@ -26,7 +26,7 @@ import (
 //     carry Secret material.
 //
 // argv[0] plays no role anywhere in this package: the three invocation
-// surfaces (zen cleaner scan / zen-cleaner scan / kubectl zen_cleaner scan)
+// surfaces (zen cleaner scan / zen-cleaner scan / kubectl zen-cleaner scan)
 // run identical code.
 type Clients struct {
 	Metadata metadata.Interface
