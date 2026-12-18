@@ -8,6 +8,7 @@
 **Docs:** https://github.com/zenmesh/zen-cleaner/tree/main/docs  
 **License:** Apache-2.0  
 **Version:** 0.1.28 (Helm chart `0.1.28`, image digest-bound; released 2026-12-18)
+- Release provenance is verifiable with one anonymous command: `scripts/verify-release.sh <version>` (archive hashes, image digest, keyless signature, SBOM attestation, source commit)
 
 ## Quick links
 
