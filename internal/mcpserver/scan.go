@@ -86,6 +86,19 @@ func NewScan(opts ScanOptions) (*ScanHandler, error) {
 	if err != nil {
 		return nil, err
 	}
+	return newScanWithClients(clients, opts), nil
+}
+
+// newScanWithClients is the injection point the handler tests use (the
+// fake clientsets stand in for the cluster; every line of the tool logic
+// runs for real).
+func newScanWithClients(clients *scan.Clients, opts ScanOptions) *ScanHandler {
+	if opts.ToolTimeout <= 0 {
+		opts.ToolTimeout = DefaultToolTimeout
+	}
+	if opts.MaxObjects <= 0 {
+		opts.MaxObjects = DefaultMaxObjects
+	}
 	schema := func(props string) string {
 		return `{"type":"object","properties":` + props + `,"additionalProperties":false}`
 	}
@@ -109,7 +122,7 @@ func NewScan(opts ScanOptions) (*ScanHandler, error) {
 				InputSchema: schema(`{"namespace":{"type":"string"},"all_namespaces":{"type":"boolean","description":"scan every namespace (cap " + fmt.Sprint(MaxNamespaces) + "; policies are returned per namespace)"},"recipes":{"type":"array","items":{"type":"string"}},"older_than":{"type":"string"}}`),
 			},
 		},
-	}, nil
+	}
 }
 
 // RunStdio serves the scan MCP session over the process stdio (blocks
@@ -236,7 +249,7 @@ func (s *ScanHandler) callScan(ctx context.Context, args json.RawMessage) (strin
 	if terr != nil {
 		return "", terr
 	}
-	result, err := scan.Run(ctx, opts)
+	result, err := scan.RunWithClients(ctx, s.clients, opts)
 	if err != nil {
 		return "", scanErrToTool(err)
 	}
@@ -267,7 +280,7 @@ func (s *ScanHandler) callEmit(ctx context.Context, args json.RawMessage) (strin
 	if terr != nil {
 		return "", terr
 	}
-	result, err := scan.Run(ctx, opts)
+	result, err := scan.RunWithClients(ctx, s.clients, opts)
 	if err != nil {
 		return "", scanErrToTool(err)
 	}

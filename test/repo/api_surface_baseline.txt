@@ -292,6 +292,9 @@ internal/scan func Explain
 internal/scan func IsForbidden
 internal/scan func NewClients
 internal/scan func NewReferenceSet
+internal/scan func NewRemoteError
+internal/scan func NewTransportError
+internal/scan func NewUsageError
 internal/scan func ParseRecipes
 internal/scan func RenderHelmValues
 internal/scan func RenderJSON
@@ -299,6 +302,7 @@ internal/scan func RenderPolicies
 internal/scan func RenderTable
 internal/scan func RenderYAML
 internal/scan func Run
+internal/scan func RunWithClients
 internal/scan func ScanLabelKey
 internal/scan type Candidate
 internal/scan type Clients

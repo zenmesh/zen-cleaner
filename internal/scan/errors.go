@@ -25,3 +25,10 @@ type RemoteError struct{ cause error }
 
 func (e *RemoteError) Error() string { return e.cause.Error() }
 func (e *RemoteError) Unwrap() error { return e.cause }
+
+// The constructors (exported for the consumer tests — the MCP layer's
+// error-mapping test constructs the classes through these).
+
+func NewUsageError(msg string) error      { return &UsageError{msg: msg} }
+func NewTransportError(cause error) error { return &TransportError{cause: cause} }
+func NewRemoteError(cause error) error    { return &RemoteError{cause: cause} }
