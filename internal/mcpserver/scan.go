@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"time"
 
 	"github.com/zenmesh/zen-cleaner/internal/scan"
@@ -60,10 +59,9 @@ type ScanOptions struct {
 
 // ScanHandler is the scan MCP server (one instance per process).
 type ScanHandler struct {
-	opts      ScanOptions
-	clients   *scan.Clients
-	tools     []Tool
-	errClient error
+	opts    ScanOptions
+	clients *scan.Clients
+	tools   []Tool
 }
 
 // toolUsage is the machine-readable usage failure (code + message, never
@@ -71,8 +69,6 @@ type ScanHandler struct {
 func toolUsage(msg string) *rpcError { return &rpcError{Code: -32000, Message: "usage: " + msg} }
 
 func toolRemote(msg string) *rpcError { return &rpcError{Code: -32003, Message: "remote: " + msg} }
-
-func toolTimeout(msg string) *rpcError { return &rpcError{Code: -32004, Message: "timeout: " + msg} }
 
 func toolFailure(msg string) *rpcError { return &rpcError{Code: -32001, Message: "failure: " + msg} }
 
@@ -336,6 +332,10 @@ func scanErrToTool(err error) *rpcError {
 	var remote *scan.RemoteError
 	var transport *scan.TransportError
 	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		// the server-side per-call bound: a machine-readable timeout code
+		// the agent can branch on
+		return &rpcError{Code: -32004, Message: "timeout: the tool call exceeded the server's tool-timeout bound (scope down or raise --tool-timeout)"}
 	case asScanError(err, &usage):
 		return toolUsage(err.Error())
 	case asScanError(err, &remote):
@@ -352,10 +352,6 @@ func scanErrToTool(err error) *rpcError {
 // the typed client (status the evaluators need). Returns the object as
 // metav1.Object plus the typed list wrapper for the evaluators (nil for
 // the metadata kinds).
-func isNotFound(err error) bool {
-	return strings.Contains(err.Error(), "not found")
-}
-
 // asScanError is errors.As scoped to the engine's typed errors.
 func asScanError(err error, target any) bool { return errors.As(err, target) }
 

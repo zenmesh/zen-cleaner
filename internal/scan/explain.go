@@ -49,7 +49,9 @@ type ExplainResult struct {
 
 // Explain renders the fact sheet for one object as deterministic JSON
 // text. Unknown kinds/recipes are UsageErrors; API failures are
-// RemoteErrors; NotFound is an honest Exists=false result.
+// RemoteErrors; NotFound is an honest Exists=false result. The grading
+// runs through the SAME recipe evaluators the scan uses (no second
+// implementation, no drift).
 func Explain(ctx context.Context, clients *Clients, kind, ns, name, recipe string, olderThan time.Duration) (string, error) {
 	res := ExplainResult{
 		Schema:    ExplainSchema,
@@ -90,46 +92,13 @@ func Explain(ctx context.Context, clients *Clients, kind, ns, name, recipe strin
 	}
 	res.Exists = true
 
-	if reason := excludedReasonMeta(found, kind); reason != "" {
-		res.Excluded = true
-		res.ExclReason = reason
-	}
-	res.Owner = ownerName(found)
-
-	// the reference checks (CM/Secret recipes) with their limits; the
-	// same reference set feeds the metadata evaluator below
-	var refs *ReferenceSet
-	var refSkips []Skipped
-	if kind == "ConfigMap" || kind == "Secret" {
-		refs, refSkips = buildReferenceSet(ctx, clients, ns)
-		refMap := refs.ConfigMaps
-		if kind == "Secret" {
-			refMap = refs.Secrets
-		}
-		referenced := refMap[name]
-		res.Referenced = &referenced
-		res.RefLimits = "references are checked in-namespace only (Pod volumes/env/envFrom/imagePullSecrets, Ingress TLS, ServiceAccount bindings); references from other namespaces are not visible"
-		if len(refSkips) > 0 {
-			parts := make([]string, 0, len(refSkips))
-			for _, sk := range refSkips {
-				parts = append(parts, sk.Kind+" ("+sk.Reason+")")
-			}
-			res.RefLimits += "; skipped probes: " + strings.Join(parts, ", ")
-		}
-	}
-
-	// the grade: the SAME evaluators, the one-object form (no second
-	// implementation — no drift)
+	explainProtectionFacts(res, found, kind)
 	now := time.Now().UTC()
 	var cands []Candidate
 	switch t := typed.(type) {
 	case *corev1.PodList:
-		if found != nil {
-			if pod, ok := found.(*corev1.Pod); ok {
-				if pod.Status.Phase != "" {
-					res.Terminal = string(pod.Status.Phase)
-				}
-			}
+		if pod, ok := found.(*corev1.Pod); ok && pod.Status.Phase != "" {
+			res.Terminal = string(pod.Status.Phase)
 		}
 		cands = evalPods(t, olderThan, now)
 	case *batchv1.JobList:
@@ -137,7 +106,7 @@ func Explain(ctx context.Context, clients *Clients, kind, ns, name, recipe strin
 	case *appsv1.ReplicaSetList:
 		cands = evalReplicaSets(t, olderThan, now)
 	default:
-		// the metadata kinds: the shared evaluator over the one object
+		refs := explainReferences(res, clients, kind, ns, name, now)
 		c, _ := evalUnreferencedMetadata(kind, []metav1.Object{found}, refs, olderThan, now, RecipeName(recipe))
 		cands = c
 	}
@@ -153,6 +122,39 @@ func Explain(ctx context.Context, clients *Clients, kind, ns, name, recipe strin
 	}
 	return renderExplain(res)
 }
+
+// explainProtectionFacts fills the exclusion + ownership facts.
+func explainProtectionFacts(res ExplainResult, found metav1.Object, kind string) {
+	if reason := excludedReasonMeta(found, kind); reason != "" {
+		res.Excluded = true
+		res.ExclReason = reason
+	}
+	res.Owner = ownerName(found)
+}
+
+// explainReferences performs the in-namespace reference checks for the
+// metadata kinds and records the facts + the limits.
+func explainReferences(res ExplainResult, clients *Clients, kind, ns, name string, now time.Time) *ReferenceSet {
+	refs, skips := buildReferenceSet(ctx2bg(), clients, ns)
+	refMap := refs.ConfigMaps
+	if kind == "Secret" {
+		refMap = refs.Secrets
+	}
+	referenced := refMap[name]
+	res.Referenced = &referenced
+	limits := "references are checked in-namespace only (Pod volumes/env/envFrom/imagePullSecrets, Ingress TLS, ServiceAccount bindings); references from other namespaces are not visible"
+	if len(skips) > 0 {
+		parts := make([]string, 0, len(skips))
+		for _, sk := range skips {
+			parts = append(parts, sk.Kind+" ("+sk.Reason+")")
+		}
+		limits += "; skipped probes: " + strings.Join(parts, ", ")
+	}
+	res.RefLimits = limits
+	return refs
+}
+
+func ctx2bg() context.Context { return context.Background() }
 
 func renderExplain(res ExplainResult) (string, error) {
 	b, err := json.MarshalIndent(res, "", "  ")
