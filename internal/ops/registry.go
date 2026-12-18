@@ -201,11 +201,11 @@ var Registry = []Operation{
 		DestructiveCeremony: "none",
 		Bindings: map[Surface]string{
 			SurfaceCLI: "zen cleaner scan (the zen grammar; the same binary serves zen-cleaner scan standalone and kubectl zen_cleaner scan via krew — argv[0]-agnostic; exit codes 0/1/2/3 with opt-in --fail-on-candidates)",
+			SurfaceMCP: "the scan / explain_candidate / emit_policy tools (the `mcp serve` stdio server — read-only; no HTTP listener; the 12-18 MCP ticket)",
 		},
 		AbsentSurfaces: map[Surface]string{
 			SurfaceK8s: "no CRD surface (scan is a CLI-side observation, not a reconciled object)",
-			SurfaceAPI: "no REST route",
-			SurfaceMCP: "no MCP tool (roadmap: a read-only scan tool)",
+			SurfaceAPI: "no REST route (a standing network API on a tool that inventories Secret metadata is an attack surface OSS cleaner does not need — MCP-over-HTTP with SA auth is a future decision)",
 			SurfaceUI:  "no console screen",
 		},
 	},
