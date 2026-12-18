@@ -106,7 +106,7 @@ func Explain(ctx context.Context, clients *Clients, kind, ns, name, recipe strin
 	case *appsv1.ReplicaSetList:
 		cands = evalReplicaSets(t, olderThan, now)
 	default:
-		refs := explainReferences(res, clients, kind, ns, name, now)
+		refs := explainReferences(&res, clients, kind, ns, name)
 		c, _ := evalUnreferencedMetadata(kind, []metav1.Object{found}, refs, olderThan, now, RecipeName(recipe))
 		cands = c
 	}
@@ -134,8 +134,8 @@ func explainProtectionFacts(res ExplainResult, found metav1.Object, kind string)
 
 // explainReferences performs the in-namespace reference checks for the
 // metadata kinds and records the facts + the limits.
-func explainReferences(res ExplainResult, clients *Clients, kind, ns, name string, now time.Time) *ReferenceSet {
-	refs, skips := buildReferenceSet(ctx2bg(), clients, ns)
+func explainReferences(res *ExplainResult, clients *Clients, kind, ns, name string) *ReferenceSet {
+	refs, skips := buildReferenceSet(context.Background(), clients, ns)
 	refMap := refs.ConfigMaps
 	if kind == "Secret" {
 		refMap = refs.Secrets
@@ -153,8 +153,6 @@ func explainReferences(res ExplainResult, clients *Clients, kind, ns, name strin
 	res.RefLimits = limits
 	return refs
 }
-
-func ctx2bg() context.Context { return context.Background() }
 
 func renderExplain(res ExplainResult) (string, error) {
 	b, err := json.MarshalIndent(res, "", "  ")
