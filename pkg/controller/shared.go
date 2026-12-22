@@ -57,6 +57,16 @@ const (
 	// ReasonNoTTL indicates that TTL could not be calculated.
 	ReasonNoTTL = "no_ttl"
 
+	// ReasonCELExpired indicates that the policy's CEL expiry predicate
+	// evaluated TRUE for the resource.
+	ReasonCELExpired = "cel_expired"
+
+	// ReasonCELError indicates that the CEL expiry predicate could not be
+	// evaluated for this resource (a runtime error). The resource is
+	// KEPT (fail closed) and the reason surfaces through the policy's
+	// refusal classes.
+	ReasonCELError = "cel_eval_error"
+
 	// ReasonConditionNotMet indicates that a resource does not meet the deletion conditions.
 	ReasonConditionNotMet = "condition_not_met"
 

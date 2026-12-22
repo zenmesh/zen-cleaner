@@ -332,26 +332,41 @@ internal/logging type SampledLogger struct{}
 internal/logging type Sampler struct{}
 internal/logging type SamplerConfig struct{DebugSamplingRate:float64,ErrorSamplingRate:float64,InfoSamplingRate:float64,SuccessSamplingRate:float64,WarnSamplingRate:float64}
 internal/mcpserver const ActorEnv (ast: <nil>)
+internal/mcpserver const DefaultMaxObjects (ast: <nil>)
+internal/mcpserver const DefaultToolTimeout (ast: <nil>)
 internal/mcpserver const MCPModeStdio (ast: <nil>)
+internal/mcpserver const MaxNamespaces (ast: <nil>)
 internal/mcpserver const ModeEnv (ast: <nil>)
+internal/mcpserver const ResultTextCap (ast: <nil>)
 internal/mcpserver func New func(EntitlementSummaryProvider,HealthSummaryProvider)(*Adapter)
+internal/mcpserver func NewScan func(ScanOptions)(*ScanHandler,error)
+internal/mcpserver func ServeStdio func(io.Reader,io.Writer,Handler)(error)
 internal/mcpserver method Adapter.Actor func()(string)
 internal/mcpserver method Adapter.Enabled func()(bool)
 internal/mcpserver method Adapter.ListJSON func()(string,error)
 internal/mcpserver method Adapter.RunStdio func(io.Reader,io.Writer)(error)
 internal/mcpserver method Adapter.SummaryLines func()([]string)
 internal/mcpserver method Adapter.Tools func()([]Tool)
+internal/mcpserver method ScanHandler.Call func(string,json.RawMessage)(string,*rpcError)
+internal/mcpserver method ScanHandler.RunStdio func(io.Reader,io.Writer)(error)
+internal/mcpserver method ScanHandler.ServerName func()(string)
+internal/mcpserver method ScanHandler.Tools func()([]Tool)
 internal/mcpserver type Adapter struct{}
 internal/mcpserver type EntitlementSummaryProvider iface{EntitlementSummary:func()(string)}
+internal/mcpserver type Handler iface{Call:func(string,json.RawMessage)(string,*rpcError),ServerName:func()(string),Tools:func()([]Tool)}
 internal/mcpserver type HealthSummaryProvider iface{HealthSummary:func()(string)}
+internal/mcpserver type ScanHandler struct{}
+internal/mcpserver type ScanOptions struct{Context:string,Kubeconfig:string,MaxObjects:int64,ToolTimeout:time.Duration}
 internal/mcpserver type Tool struct{Description:string,InputSchema:string,Name:string}
 internal/mcpserver var ErrNotEnabled (ast: <nil>)
+internal/mcpserver var ScanToolNames (ast: <nil>)
 internal/ops const AbsentSurfacesNote (ast: <nil>)
 internal/ops const KindDryRun Kind
 internal/ops const KindMutation Kind
 internal/ops const KindRead Kind
 internal/ops const SurfaceAPI Surface
 internal/ops const SurfaceCLI Surface
+internal/ops const SurfaceGit Surface
 internal/ops const SurfaceK8s Surface
 internal/ops const SurfaceMCP Surface
 internal/ops const SurfaceUI Surface
@@ -371,10 +386,72 @@ internal/ratelimiter method RateLimiter.GetRate func()(float64)
 internal/ratelimiter method RateLimiter.SetRate func(int)()
 internal/ratelimiter method RateLimiter.Wait func(context.Context)(error)
 internal/ratelimiter type RateLimiter struct{}
+internal/scan const ExclusionLabel (ast: <nil>)
+internal/scan const ExplainSchema (ast: <nil>)
+internal/scan const GradeCandidate Grade
+internal/scan const GradeReview Grade
+internal/scan const RecipeCompletedJobs RecipeName
+internal/scan const RecipeDeadPods RecipeName
+internal/scan const RecipeEmptyReplicaSets RecipeName
+internal/scan const RecipeFailedJobs RecipeName
+internal/scan const RecipeUnreferencedConfigMaps RecipeName
+internal/scan const RecipeUnreferencedSecrets RecipeName
+internal/scan const SchemaV1 (ast: <nil>)
+internal/scan func AllRecipeNames func()([]string)
+internal/scan func AllRecipeNamesConverted func()([]RecipeName)
+internal/scan func BuildEmitGroups func(*Report,time.Duration,map[string]map[string]string)([]EmitGroup)
+internal/scan func Explain func(context.Context,*Clients,string,string,string,string,time.Duration)(string,error)
+internal/scan func IsForbidden func(error)(bool)
+internal/scan func NewClients func(string,string)(*Clients,error)
+internal/scan func NewReferenceSet func()(*ReferenceSet)
+internal/scan func NewRemoteError func(error)(error)
+internal/scan func NewTransportError func(error)(error)
+internal/scan func NewUsageError func(string)(error)
+internal/scan func ParseRecipes func(string)([]RecipeName,error)
+internal/scan func RenderHelmValues func([]EmitGroup)(string)
+internal/scan func RenderJSON func(*Report)(string,error)
+internal/scan func RenderPolicies func(*EmitGroup)(string)
+internal/scan func RenderTable func(*Report)(string)
+internal/scan func RenderYAML func(*Report)(string,error)
+internal/scan func Run func(context.Context,Options)(*ScanResult,error)
+internal/scan func RunWithClients func(context.Context,*Clients,Options)(*ScanResult,error)
+internal/scan func ScanLabelKey func(string,string,string)(string)
+internal/scan method Clients.CurrentNamespace func(string,string)(string)
+internal/scan method Clients.NamespaceList func(context.Context)([]string,error)
+internal/scan method ReferenceSet.AddIngress func(*networkingv1.Ingress)()
+internal/scan method ReferenceSet.AddPod func(*corev1.Pod)()
+internal/scan method ReferenceSet.AddServiceAccount func(*corev1.ServiceAccount)()
+internal/scan method RemoteError.Error func()(string)
+internal/scan method RemoteError.Unwrap func()(error)
+internal/scan method TransportError.Error func()(string)
+internal/scan method TransportError.Unwrap func()(error)
+internal/scan method UsageError.Error func()(string)
+internal/scan type Candidate struct{Age:string,AgeSeconds:int64,Grade:Grade,Kind:string,Name:string,Namespace:string,Owner:string,Reason:string,Recipe:string}
+internal/scan type Clients struct{Context:string,Metadata:metadata.Interface,Typed:kubernetes.Interface}
+internal/scan type EmitGroup struct{Candidates:[]Candidate,Kind:string,KindAPIVersion:string,Namespace:string,TTLSeconds:int64}
+internal/scan type Excluded struct{Kind:string,Name:string,Namespace:string,Reason:string}
+internal/scan type ExplainResult struct{Age:string,AgeSeconds:int64,ExclReason:string,Excluded:bool,Exists:bool,Grade:string,GradeReason:string,Kind:string,Name:string,Namespace:string,Note:string,Owner:string,Recipe:string,RefLimits:string,Referenced:*bool,Schema:string,Terminal:string}
+internal/scan type Grade string
+internal/scan type Options struct{AllNamespaces:bool,Context:string,ContinueToken:string,Kubeconfig:string,Limit:int64,MaxObjects:int64,Namespace:string,OlderThan:time.Duration,Output:string,Recipes:[]RecipeName}
+internal/scan type RecipeName string
+internal/scan type ReferenceSet struct{ConfigMaps:map[string]bool,Secrets:map[string]bool}
+internal/scan type RemoteError struct{}
+internal/scan type Report struct{Candidates:[]Candidate,Context:string,ContinueToken:string,Excluded:[]Excluded,GeneratedAt:string,NamespaceScope:string,OlderThan:string,Recipes:[]string,Schema:string,Skipped:[]Skipped,Summary:Summary,Truncated:bool}
+internal/scan type ScanResult struct{Candidate:bool,LabelsForEmit:map[string]map[string]string,Report:Report}
+internal/scan type Skipped struct{Kind:string,Namespace:string,Reason:string}
+internal/scan type Summary struct{Excluded:int,PerRecipe:map[string]int,ScannedNamespaces:int,ScannedObjects:int,SkippedProbes:int,TotalCandidates:int,Truncated:bool}
+internal/scan type TransportError struct{}
+internal/scan type UsageError struct{}
+internal/scan var RecipeKinds (ast: <nil>)
+internal/ttl func CELCompile func(string)(*cel.Ast,error)
+internal/ttl func CELEvaluate func(*cel.Ast,*unstructured.Unstructured,time.Time)(bool,error)
 internal/ttl func CalculateExpirationTime func(*unstructured.Unstructured,*Spec)(time.Time,error)
+internal/ttl func IsCELTTL func(string)(bool)
 internal/ttl func IsExpired func(*unstructured.Unstructured,*Spec)(bool,error)
 internal/ttl type Config Spec
 internal/ttl type Spec struct{Default:*int64,FieldPath:string,Mappings:map[string]int64,RelativeTo:string,SecondsAfter:*int64,SecondsAfterCreation:*int64}
+internal/ttl var ErrCELCompile (ast: <nil>)
+internal/ttl var ErrCELEval (ast: <nil>)
 internal/ttl var ErrFieldPathNotFound (ast: <nil>)
 internal/ttl var ErrInvalidTimestampFormat (ast: <nil>)
 internal/ttl var ErrNoMappingForFieldValue (ast: <nil>)
@@ -421,7 +498,7 @@ pkg/api/v1alpha1 type ConditionsSpec struct{And:[]FieldCondition,HasAnnotations:
 pkg/api/v1alpha1 type FieldCondition struct{FieldPath:string,Operator:string,Value:string,Values:[]string}
 pkg/api/v1alpha1 type FieldSelectorSpec struct{MatchFields:map[string]string}
 pkg/api/v1alpha1 type LabelCondition struct{Key:string,Operator:string,Value:string}
-pkg/api/v1alpha1 type TTLSpec struct{Default:*int64,FieldPath:string,Mappings:map[string]int64,RelativeTo:string,SecondsAfter:*int64,SecondsAfterCreation:*int64}
+pkg/api/v1alpha1 type TTLSpec struct{CEL:string,Default:*int64,FieldPath:string,Mappings:map[string]int64,RelativeTo:string,SecondsAfter:*int64,SecondsAfterCreation:*int64}
 pkg/api/v1alpha1 type TargetResourceSpec struct{APIVersion:string,FieldSelector:*FieldSelectorSpec,Kind:string,LabelSelector:*metav1.LabelSelector,Namespace:string}
 pkg/api/v1alpha1 type ZenCleanerPolicy struct{Spec:ZenCleanerPolicySpec,Status:ZenCleanerPolicyStatus,metav1.ObjectMeta,metav1.TypeMeta}
 pkg/api/v1alpha1 type ZenCleanerPolicyList struct{Items:[]ZenCleanerPolicy,metav1.ListMeta,metav1.TypeMeta}
@@ -463,12 +540,19 @@ pkg/controller const DefaultMaxDeletionsPerSecond (ast: <nil>)
 pkg/controller const ErrorTypeEvaluationFailed (ast: <nil>)
 pkg/controller const ExecutionIsVerification (ast: <nil>)
 pkg/controller const OperatorNotIn (ast: <nil>)
+pkg/controller const OutcomeAlreadyAbsent (ast: <nil>)
+pkg/controller const OutcomeDeleted DeletionOutcome
+pkg/controller const OutcomeFailed (ast: <nil>)
+pkg/controller const OutcomePreconditionConflict (ast: <nil>)
+pkg/controller const OutcomeRefused (ast: <nil>)
 pkg/controller const PolicyPhaseActive (ast: <nil>)
 pkg/controller const PolicyPhaseError (ast: <nil>)
 pkg/controller const PolicyPhasePaused (ast: <nil>)
 pkg/controller const PropagationPolicyBackground (ast: <nil>)
 pkg/controller const PropagationPolicyForeground (ast: <nil>)
 pkg/controller const PropagationPolicyOrphan (ast: <nil>)
+pkg/controller const ReasonCELError (ast: <nil>)
+pkg/controller const ReasonCELExpired (ast: <nil>)
 pkg/controller const ReasonConditionNotMet (ast: <nil>)
 pkg/controller const ReasonNoTTL (ast: <nil>)
 pkg/controller const ReasonNotExpired (ast: <nil>)
@@ -529,6 +613,9 @@ pkg/controller method DefaultResourceInformerFactory.ForResource func(schema.Gro
 pkg/controller method DefaultResourceInformerFactory.Start func(<-chan struct{})()
 pkg/controller method DefaultResourceLister.ListResources func(context.Context,schema.GroupVersionResource,string)([]*unstructured.Unstructured,error)
 pkg/controller method DefaultSelectorMatcher.MatchesSelectors func(*unstructured.Unstructured,*v1alpha1.TargetResourceSpec)(bool)
+pkg/controller method DeletionOutcomeRecord.Deleted func()(bool)
+pkg/controller method DeletionRefusedError.Error func()(string)
+pkg/controller method DeletionRefusedError.Unwrap func()(error)
 pkg/controller method EventRecorder.RecordEvaluationFailed func(*v1alpha1.ZenCleanerPolicy,error)()
 pkg/controller method EventRecorder.RecordPolicyCreated func(*v1alpha1.ZenCleanerPolicy)()
 pkg/controller method EventRecorder.RecordPolicyDeleted func(*v1alpha1.ZenCleanerPolicy)()
@@ -564,6 +651,7 @@ pkg/controller method PolicyReconciler.GetEventRecorder func()(*EventRecorder)
 pkg/controller method PolicyReconciler.GetLogger func()(*cleanerlog.Logger)
 pkg/controller method PolicyReconciler.GetStatusUpdater func()(*StatusUpdater)
 pkg/controller method PolicyReconciler.Reconcile func(context.Context,ctrl.Request)(ctrl.Result,error)
+pkg/controller method PolicyReconciler.SetAPIReader func(client.Reader)()
 pkg/controller method PolicyReconciler.SetDiscoveryClient func(discovery.DiscoveryInterface)()
 pkg/controller method PolicyReconciler.SetupWithManager func(ctrl.Manager)(error)
 pkg/controller method PolicyReconciler.ValidateTargetCapability func(context.Context,*v1alpha1.ZenCleanerPolicy)(error)
@@ -590,6 +678,9 @@ pkg/controller type DefaultResourceInformer struct{}
 pkg/controller type DefaultResourceInformerFactory struct{}
 pkg/controller type DefaultResourceLister struct{}
 pkg/controller type DefaultSelectorMatcher struct{}
+pkg/controller type DeletionOutcome int
+pkg/controller type DeletionOutcomeRecord struct{Detail:string,Outcome:DeletionOutcome,Reason:string}
+pkg/controller type DeletionRefusedError struct{Cause:error,Detail:string,Reason:string}
 pkg/controller type EventRecorder struct{*cleanerevents.Recorder}
 pkg/controller type ExecutionReceipt struct{CompletedAt:time.Time,OverallStatus:string,PlanDigest:string,Results:[]ObjectResult,StartedAt:time.Time,Version:string}
 pkg/controller type ExecutionReceiptV2 struct{ExecutionReceipt,PolicyRef:policyRef}
@@ -623,6 +714,7 @@ pkg/controller type StatusUpdater struct{}
 pkg/controller type TTLCalculator iface{}
 pkg/controller type TargetCapabilityError struct{Detail:string,GVK:string,Type:TargetErrorType}
 pkg/controller type TargetErrorType string
+pkg/controller var ErrAlreadyAbsent (ast: <nil>)
 pkg/controller var ErrNoDeleter (ast: <nil>)
 pkg/controller var ErrResourceInformerCacheSyncFailed (ast: <nil>)
 pkg/controller var ErrStaleUID (ast: <nil>)
@@ -672,7 +764,12 @@ pkg/safety const ExclusionLabelKey (ast: <nil>)
 pkg/safety const ReasonActiveWorkload (ast: <nil>)
 pkg/safety const ReasonDeletesDisabled (ast: <nil>)
 pkg/safety const ReasonExcludedLabel (ast: <nil>)
+pkg/safety const ReasonMissingResourceVersion (ast: <nil>)
+pkg/safety const ReasonMissingUID (ast: <nil>)
+pkg/safety const ReasonNoLongerEligible (ast: <nil>)
+pkg/safety const ReasonPolicyChanged (ast: <nil>)
 pkg/safety const ReasonPolicyInvalid (ast: <nil>)
+pkg/safety const ReasonPreconditionConflict (ast: <nil>)
 pkg/safety const ReasonProtectedKind (ast: <nil>)
 pkg/safety const ReasonProtectedNamespace (ast: <nil>)
 pkg/safety const ReasonStaleUID (ast: <nil>)
@@ -696,6 +793,7 @@ pkg/validation var ErrAPIVersionMultipleSeparators (ast: <nil>)
 pkg/validation var ErrAPIVersionRequired (ast: <nil>)
 pkg/validation var ErrAPIVersionVersionEmpty (ast: <nil>)
 pkg/validation var ErrBatchSizeNegative (ast: <nil>)
+pkg/validation var ErrCELMutuallyExclusive (ast: <nil>)
 pkg/validation var ErrFinalizerUnsupported (ast: <nil>)
 pkg/validation var ErrGracePeriodSecondsNegative (ast: <nil>)
 pkg/validation var ErrInvalidAPIVersion (ast: <nil>)

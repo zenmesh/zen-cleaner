@@ -321,10 +321,15 @@ internal/scan type Summary
 internal/scan type TransportError
 internal/scan type UsageError
 internal/scan var RecipeKinds
+internal/ttl func CELCompile
+internal/ttl func CELEvaluate
 internal/ttl func CalculateExpirationTime
+internal/ttl func IsCELTTL
 internal/ttl func IsExpired
 internal/ttl type Config
 internal/ttl type Spec
+internal/ttl var ErrCELCompile
+internal/ttl var ErrCELEval
 internal/ttl var ErrFieldPathNotFound
 internal/ttl var ErrInvalidTimestampFormat
 internal/ttl var ErrNoMappingForFieldValue
@@ -393,6 +398,8 @@ pkg/controller const PolicyPhasePaused
 pkg/controller const PropagationPolicyBackground
 pkg/controller const PropagationPolicyForeground
 pkg/controller const PropagationPolicyOrphan
+pkg/controller const ReasonCELError
+pkg/controller const ReasonCELExpired
 pkg/controller const ReasonConditionNotMet
 pkg/controller const ReasonNoTTL
 pkg/controller const ReasonNotExpired
@@ -545,6 +552,7 @@ pkg/validation var ErrAPIVersionMultipleSeparators
 pkg/validation var ErrAPIVersionRequired
 pkg/validation var ErrAPIVersionVersionEmpty
 pkg/validation var ErrBatchSizeNegative
+pkg/validation var ErrCELMutuallyExclusive
 pkg/validation var ErrFinalizerUnsupported
 pkg/validation var ErrGracePeriodSecondsNegative
 pkg/validation var ErrInvalidAPIVersion

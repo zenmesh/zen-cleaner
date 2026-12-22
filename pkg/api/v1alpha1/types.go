@@ -104,6 +104,25 @@ type TTLSpec struct {
 
 	// Seconds after the relativeTo timestamp
 	SecondsAfter *int64 `json:"secondsAfter,omitempty"`
+
+	// Option 5: CEL expiry predicate (mutually exclusive with every other
+	// TTL option — a policy mixing cel with any of the above is rejected at
+	// validation). The expression is evaluated against two variables:
+	//   resource — the matched resource as a dynamic map (field-select
+	//              syntax works: resource.metadata.labels["app"], and null
+	//              propagates on missing keys);
+	//   now      — the evaluation timestamp (CEL timestamp type).
+	// The expression MUST return a boolean; anything else is rejected at
+	// validation. TRUE means the resource is expired (collect); FALSE or
+	// an evaluation error means KEEP (fail closed — an error is reported
+	// through the policy's refusal classes, never silent).
+	// Scope law: CEL runs only on resources the policy already matched
+	// (selectors and conditions apply first) — it can never widen what a
+	// policy considers for deletion.
+	// Example:
+	//   timestamp(resource.metadata.annotations["meerkat.zen-mesh.io/last-seen-at"])
+	//     < now - duration("2160h") && resource.spec.isKev == false
+	CEL string `json:"cel,omitempty"`
 }
 
 // ConditionsSpec defines additional conditions for deletion.

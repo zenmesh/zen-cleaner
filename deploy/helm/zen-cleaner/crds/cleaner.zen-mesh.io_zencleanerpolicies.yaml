@@ -94,6 +94,15 @@ spec:
                     type: string
                   secondsAfter:
                     type: integer
+                  cel:
+                    type: string
+                    description: Option 5 — a CEL expiry predicate, mutually exclusive with
+                      every other TTL option (validated at admission). Evaluated against the
+                      `resource` (the matched resource as a dynamic map) and `now` variables;
+                      must return a boolean. TRUE collects the resource; FALSE or an
+                      evaluation error keeps it (fail closed, reported through the refusal
+                      classes). Runs only on resources the policy already matched — it can
+                      never widen scope.
               conditions:
                 type: object
                 properties:

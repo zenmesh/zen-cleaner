@@ -6,7 +6,7 @@
 zen-cleaner is a Kubernetes controller that provides **declarative cleanup** for Kubernetes resources matched by `ZenCleanerPolicy` CRDs. It:
 
 - Watches `ZenCleanerPolicy` CRDs and reconciles matching resources
-- Supports **four TTL modes**: fixed (`secondsAfterCreation`), field-based dynamic (`fieldPath`), mapped (`fieldPath` + `mappings`), relative (`relativeTo` + `secondsAfter`)
+- Supports **five TTL modes**: fixed (`secondsAfterCreation`), field-based dynamic (`fieldPath`), mapped (`fieldPath` + `mappings`), relative (`relativeTo` + `secondsAfter`), and CEL (`cel` — a boolean expiry predicate, mutually exclusive with the other four, compiled and type-checked at validation; an evaluation error keeps the resource and reports `cel_eval_error`)
 - Supports **label selectors, field selectors, and conditions** (phase, labels, annotations, fields)
 - Provides **rate limiting** (per-policy token bucket) and **dry-run** mode.
   Dry-run semantics: a dry-run policy **matches** candidate resources and
@@ -28,6 +28,7 @@ The following matrix has been validated with real deletion confirmed via control
 | Field-based dynamic (`fieldPath`: int64) | ✅ kind, k3d | — | — | — | — |
 | Mapped (`fieldPath` + `mappings`) | ✅ kind, k3d | ✅ kind, k3d | ✅ kind | ✅ kind | ✅ kind |
 | Relative (`relativeTo` + `secondsAfter`) | ✅ kind, k3d | — | — | — | — |
+| CEL (`cel`) | unit-tested (compile rejection, the negative controls, fail-closed eval errors); cluster validation pending | — | — | — | — |
 
 See `docs/evidence/kubernetes/v1.36/kind.md` and `docs/evidence/kubernetes/v1.36/k3d.md` for full matrix detail.
 
