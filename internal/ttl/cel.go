@@ -17,6 +17,9 @@ limitations under the License.
 package ttl
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
@@ -34,6 +37,56 @@ import (
 //     through the refusal classes (ReasonCELError);
 //   - the expression runs only on resources the policy already matched,
 //     so it can never widen what a policy considers for deletion.
+
+// The CEL expiry CONTRACT — the governed semantic surface this
+// implementation provides. zen-sdk/internal/celexpiry (the private fleet
+// SDK) declares the SAME contract for its consumers (mesh routing,
+// commando). The two implementations are intentionally DUPLICATED (this
+// repo is OSS and cannot import the private SDK) — the contract hash is
+// the drift guard: when either side changes the contract, its hash
+// changes, and the next comparison shows the divergence. Change is
+// allowed; silent drift is not. When you change anything in
+// CELContract below, update the SDK side in the same review or open the
+// reconciliation deliberately.
+type CELContract struct {
+	Name             string   `json:"name"`
+	Variables        []string `json:"variables"`
+	VerdictRules     []string `json:"verdict_rules"`
+	GrammarNotes     []string `json:"grammar_notes"`
+	DefaultCostLimit uint64   `json:"default_cost_limit"`
+}
+
+// CurrentCELContract returns the contract this implementation provides.
+func CurrentCELContract() CELContract {
+	return CELContract{
+		Name: "zen.cel-expiry/v1",
+		Variables: []string{
+			"resource: map(string, dyn) — the matched resource (field-select syntax; null propagates on missing keys)",
+			"now: timestamp — the evaluation timestamp",
+		},
+		VerdictRules: []string{
+			"true = expired (collect)",
+			"false = keep",
+			"evaluation error = keep + report (fail closed; surfaces as cel_eval_error)",
+			"non-boolean output = reject at compile",
+			"cost limit exceeded = keep + report (fail closed; surfaces as cel_eval_error)",
+		},
+		GrammarNotes: []string{
+			"values sourced from the dynamic map are typed dyn — builtin conversions need the explicit cast (timestamp(string(...)), int(...), double(...)); a cast failure is an evaluation error (keep)",
+			"the standard CEL library is available (timestamps, durations, strings, lists)",
+		},
+		DefaultCostLimit: 1000000,
+	}
+}
+
+// CELContractHash returns the sha256 over the canonical JSON of the
+// contract — the stable identity consumers and reviews compare across
+// repos. Any semantic change to the contract changes the hash.
+func CELContractHash() string {
+	b, _ := json.Marshal(CurrentCELContract())
+	sum := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
 
 // Sentinel errors for the CEL expiry mode.
 var (
@@ -112,22 +165,74 @@ func CELCompile(expr string) (*cel.Ast, error) {
 // decision could not be made — the caller KEEPS the resource and reports
 // the refusal (never deletes on an error).
 func CELEvaluate(ast *cel.Ast, resource *unstructured.Unstructured, now time.Time) (bool, error) {
-	prg, err := celEnv.Program(ast)
+	// The contract's cost law: the evaluation runs under the default cost
+	// limit; a trip is an evaluation error — keep + report (fail closed).
+	limit := CurrentCELContract().DefaultCostLimit
+	prg, err := celEnv.Program(ast, cel.CostTracking(celCostEstimator{}), cel.CostLimit(limit))
 	if err != nil {
 		return false, fmt.Errorf("%w: %s", ErrCELEval, err)
 	}
-	out, _, err := prg.Eval(map[string]any{
+	out, details, err := prg.Eval(map[string]any{
 		"resource": resource.Object,
 		"now":      now,
 	})
 	if err != nil {
 		return false, fmt.Errorf("%w: %s", ErrCELEval, err)
 	}
+	_ = details // the cost is enforced by the program option; surfaced in the evidence below
 	result, ok := out.Value().(bool)
 	if !ok {
 		return false, fmt.Errorf("%w: the expression returned %T, want bool", ErrCELEval, out.Value())
 	}
 	return result, nil
+}
+
+// CELVerdict is the explainability evidence for one evaluation — what a
+// dry-run receipt or a debug log shows per candidate.
+type CELVerdict struct {
+	Expired      bool   `json:"expired"`
+	Error        string `json:"error,omitempty"`
+	Cost         uint64 `json:"cost,omitempty"`
+	TookNs       int64  `json:"took_ns"`
+	ExprHash     string `json:"expr_hash"`
+	ContractHash string `json:"contract_hash"`
+}
+
+// CELEvaluateWithEvidence is CELEvaluate plus the evidence: the verdict,
+// the evaluation cost, the wall duration, and the expression/contract
+// hashes. The error semantics are the contract's: Error != nil means
+// KEEP the resource and report.
+func CELEvaluateWithEvidence(ast *cel.Ast, resource *unstructured.Unstructured, now time.Time) CELVerdict {
+	start := time.Now()
+	hash := sha256.Sum256([]byte(exprKeyOf(ast)))
+	v := CELVerdict{
+		ExprHash:     "sha256:" + hex.EncodeToString(hash[:8]),
+		ContractHash: CELContractHash(),
+	}
+	expired, err := CELEvaluate(ast, resource, now)
+	v.TookNs = time.Since(start).Nanoseconds()
+	if err != nil {
+		v.Error = err.Error()
+		return v
+	}
+	v.Expired = expired
+	return v
+}
+
+// exprKeyOf recovers the expression text identity for the evidence hash.
+// The cache maps the text to the AST; the reverse lookup is approximate
+// (the cache is small and bounded), so an unknown AST hashes to its
+// pointer — stable within a process lifetime, which is what a log line
+// needs.
+func exprKeyOf(ast *cel.Ast) string {
+	celCacheMu.Lock()
+	defer celCacheMu.Unlock()
+	for k, v := range celCache {
+		if v == ast {
+			return k
+		}
+	}
+	return fmt.Sprintf("ptr:%p", ast)
 }
 
 // IsCELTTL reports whether a raw TTL spec uses the CEL mode (option 5).

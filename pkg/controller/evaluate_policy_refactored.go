@@ -230,6 +230,26 @@ func (s *PolicyEvaluationService) evaluateResources(
 
 		// Check TTL using shared function (TTLCalculator interface is for future use)
 		shouldDelete, reason := s.shouldDelete(resource, policy)
+
+		// CEL explainability: under dry-run, every candidate shows the
+		// evaluated verdict — the evidence line is the dry-run receipt
+		// (the contract hash ties the line to the semantics that produced
+		// it).
+		if s.logger != nil && policy.Spec.Behavior.DryRun && cleanerttl.IsCELTTL(policy.Spec.TTL.CEL) {
+			if ast, cErr := cleanerttl.CELCompile(policy.Spec.TTL.CEL); cErr == nil {
+				v := cleanerttl.CELEvaluateWithEvidence(ast, resource, time.Now())
+				s.logger.Info("cel dry-run verdict",
+					cleanerlog.Operation("dry_run_verdict"),
+					cleanerlog.String("policy", fmt.Sprintf("%s/%s", policy.Namespace, policy.Name)),
+					cleanerlog.String("resource", fmt.Sprintf("%s/%s", resource.GetNamespace(), resource.GetName())),
+					cleanerlog.Bool("expired", v.Expired),
+					cleanerlog.String("error", v.Error),
+					cleanerlog.Int64("took_ns", v.TookNs),
+					cleanerlog.String("expr_hash", v.ExprHash),
+					cleanerlog.String("contract_hash", v.ContractHash))
+			}
+		}
+
 		if !shouldDelete {
 			pendingCount++
 			continue

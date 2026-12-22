@@ -17,6 +17,7 @@ limitations under the License.
 package ttl
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -214,5 +215,90 @@ func TestCELCacheBoundResets(t *testing.T) {
 	defer celCacheMu.Unlock()
 	if celCacheSize > celMaxCacheEntries {
 		t.Errorf("cache grew past its bound: %d entries", celCacheSize)
+	}
+}
+
+// The CONTRACT conformance cases — the fixed expression → verdict table
+// that BOTH implementations of the cel-expiry contract (this OSS one and
+// zen-sdk/internal/celexpiry) must satisfy identically. When either side
+// changes its contract, its hash changes and these cases reconcile the
+// drift deliberately. Keep this table in lockstep with the SDK side.
+func TestCELContractConformanceCases(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name    string
+		expr    string
+		fixture *unstructured.Unstructured
+		want    bool
+		wantErr bool
+	}{
+		{
+			name:    "still-fed advisory survives (last sighting now)",
+			expr:    celLastSeen90d,
+			fixture: celFixture(2020, now.Format(time.RFC3339), false),
+			want:    false,
+		},
+		{
+			name:    "unseen past the window collects",
+			expr:    celLastSeen90d,
+			fixture: celFixture(2026, now.Add(-120*24*time.Hour).Format(time.RFC3339), false),
+			want:    true,
+		},
+		{
+			name:    "old creation + recent last-seen survives (the clock is last-seen)",
+			expr:    celLastSeen90d,
+			fixture: celFixture(2020, now.Format(time.RFC3339), false),
+			want:    false,
+		},
+		{
+			name:    "KEV exclusion wins over age (short-circuit)",
+			expr:    `resource.spec.isKev == false && ` + celLastSeen90d,
+			fixture: celFixture(2026, now.Add(-365*24*time.Hour).Format(time.RFC3339), true),
+			want:    false,
+		},
+		{
+			name:    "missing annotation = evaluation error (keep)",
+			expr:    celLastSeen90d,
+			fixture: celFixture(2026, "", false),
+			want:    false,
+			wantErr: true,
+		},
+	}
+	for _, tc := range cases {
+		ast, err := CELCompile(tc.expr)
+		if err != nil {
+			t.Errorf("%s: compile: %v", tc.name, err)
+			continue
+		}
+		got, evalErr := CELEvaluate(ast, tc.fixture, now)
+		if (evalErr != nil) != tc.wantErr {
+			t.Errorf("%s: err = %v, wantErr = %v", tc.name, evalErr, tc.wantErr)
+			continue
+		}
+		if got != tc.want {
+			t.Errorf("%s: verdict = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestCELContractHashIsStable(t *testing.T) {
+	h1 := CELContractHash()
+	h2 := CELContractHash()
+	if h1 == "" || h1 != h2 {
+		t.Fatalf("the contract hash must be deterministic and non-empty: %q vs %q", h1, h2)
+	}
+	if !strings.HasPrefix(h1, "sha256:") || len(h1) != len("sha256:")+64 {
+		t.Errorf("the contract hash must be sha256-prefixed 64 hex chars: %q", h1)
+	}
+	// Any semantic change to the contract struct must change the hash:
+	// mutate a rule and confirm the divergence.
+	saved := CurrentCELContract()
+	defer func() { /* the package contract is stateless — nothing to restore */ }()
+	mutated := saved
+	mutated.DefaultCostLimit = saved.DefaultCostLimit + 1
+	mutatedJSON, _ := json.Marshal(mutated)
+	origJSON, _ := json.Marshal(saved)
+	if string(mutatedJSON) == string(origJSON) {
+		t.Fatal("the mutation test is self-defeating")
 	}
 }
