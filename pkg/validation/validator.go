@@ -8,6 +8,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
 
+	cleanerttl "github.com/zenmesh/zen-cleaner/internal/ttl"
 	gcapi "github.com/zenmesh/zen-cleaner/pkg/api/v1alpha1"
 )
 
@@ -20,6 +21,12 @@ var (
 
 	// ErrNoTTLOptionSpecified indicates at least one TTL option must be specified.
 	ErrNoTTLOptionSpecified = errors.New("at least one TTL option must be specified")
+
+	// ErrCELMutuallyExclusive indicates ttl.cel was combined with another
+	// TTL option. CEL is the fifth, mutually exclusive mode: a policy that
+	// mixes it with any of the others is rejected at validation, never
+	// silently ignored.
+	ErrCELMutuallyExclusive = errors.New("ttl.cel is mutually exclusive with the other TTL options")
 
 	// ErrInvalidTTLMapping indicates invalid TTL mapping value.
 	ErrInvalidTTLMapping = errors.New("invalid TTL mapping: value must be positive")
@@ -346,6 +353,35 @@ func isValidVersion(version string) bool {
 
 // validateTTL validates the TTL specification.
 func validateTTL(ttl *gcapi.TTLSpec) error {
+	// Option 5 (CEL) is mutually exclusive with every other TTL option:
+	// mixing them is a policy-authoring error, rejected loudly here so a
+	// broken predicate can never reach the evaluation path.
+	if ttl.CEL != "" {
+		var others []string
+		if ttl.SecondsAfterCreation != nil {
+			others = append(others, "secondsAfterCreation")
+		}
+		if ttl.FieldPath != "" {
+			others = append(others, "fieldPath")
+		}
+		if ttl.RelativeTo != "" {
+			others = append(others, "relativeTo")
+		}
+		if ttl.SecondsAfter != nil {
+			others = append(others, "secondsAfter")
+		}
+		if len(others) > 0 {
+			return fmt.Errorf("%w: also set: %s", ErrCELMutuallyExclusive, strings.Join(others, ", "))
+		}
+		// Compile NOW: an invalid expression (syntax, type error, or a
+		// non-boolean output) rejects the policy at admission — it never
+		// runs with a broken predicate.
+		if _, err := cleanerttl.CELCompile(ttl.CEL); err != nil {
+			return err
+		}
+		return nil
+	}
+
 	// At least one TTL option must be specified
 	hasTTL := ttl.SecondsAfterCreation != nil && *ttl.SecondsAfterCreation > 0
 

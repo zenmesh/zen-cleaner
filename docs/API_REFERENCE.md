@@ -124,8 +124,53 @@ Defines time-to-live configuration.
 | `default` | int64 | No | Default TTL for mappings when no match |
 | `relativeTo` | string | No* | JSONPath to timestamp field for relative TTL |
 | `secondsAfter` | int64 | No* | Seconds after relativeTo timestamp |
+| `cel` | string | No† | Option 5 — a CEL expiry predicate (see below) |
 
 \* At least one TTL option must be specified.
+\† `cel` is **mutually exclusive** with every other TTL option: a policy mixing it with any of the others is rejected at validation.
+
+### Option 5: CEL expiry predicate
+
+`cel` is a boolean predicate evaluated per matched resource: **TRUE
+collects the resource, FALSE keeps it, and an evaluation error KEEPS it
+(fail closed)** — the error surfaces through the policy's refusal classes
+(`cel_eval_error`), never silently.
+
+The laws, in order:
+
+- **Compile-time rejection.** The expression is compiled when the policy
+  is validated. A syntax error, an unknown name, or a non-boolean output
+  type rejects the policy loudly — it never runs with a broken predicate.
+- **Scope can never widen.** CEL runs only on resources the policy
+  already matched (label/field selectors and conditions apply first).
+  The predicate narrows; it cannot reach anything the policy does not
+  match.
+- **Fail-closed evaluation.** A runtime error (a missing field the
+  expression dereferences, a type cast failure) keeps the resource.
+  Write null-safe expressions with `has(...)` when absence is normal.
+- **Deterministic per evaluation.** The predicate sees two variables:
+  `resource` — the matched resource as a dynamic map (field-select
+  syntax: `resource.metadata.labels["app"]`, null propagates on missing
+  keys) — and `now` — the evaluation timestamp (CEL `timestamp` type).
+
+**Grammar notes:** values sourced from the dynamic map are typed `dyn` —
+builtin conversions need the explicit cast (`timestamp(string(...))`,
+`int(...)`, `double(...)`); a cast failure is an evaluation error (keep).
+The standard library (timestamps, durations, string/int/bool helpers) is
+available.
+
+**Example — the meerkat last-seen retention, expressed as intent:**
+
+```yaml
+ttl:
+  # Collect a ThreatEvent only when it is NOT KEV-listed AND the
+  # collector has not seen it again for 90 days. An advisory still being
+  # fed never ages out; a KEV event is never collected by this rule.
+  cel: |
+    resource.spec.isKev == false &&
+    timestamp(string(resource.metadata.annotations["meerkat.zen-mesh.io/last-seen-at"]))
+      < now - duration("2160h")
+```
 
 ### Examples
 

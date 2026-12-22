@@ -335,6 +335,29 @@ func (s *PolicyEvaluationService) updatePolicyStatus(
 
 // shouldDelete determines if a resource should be deleted based on TTL.
 func (s *PolicyEvaluationService) shouldDelete(resource *unstructured.Unstructured, policy *v1alpha1.ZenCleanerPolicy) (shouldDelete bool, reason string) {
+	// Option 5 (CEL): the boolean predicate replaces the clock math. It
+	// runs only on resources this policy already matched, so it can never
+	// widen scope. Fail closed: a compile miss or an evaluation error
+	// KEEPS the resource and reports cel_eval_error through the refusal
+	// classes — never deletes on an error.
+	if policy.Spec.TTL.CEL != "" {
+		ast, cErr := cleanerttl.CELCompile(policy.Spec.TTL.CEL)
+		if cErr != nil {
+			s.logger.Error(cErr, "ttl.cel failed to compile at evaluation time (rejected at validation too); keeping resource",
+				cleanerlog.Operation("should_delete"), cleanerlog.String("policy", fmt.Sprintf("%s/%s", policy.Namespace, policy.Name)), cleanerlog.ErrorCode("CEL_COMPILE"))
+			return false, ReasonCELError
+		}
+		expired, evalErr := cleanerttl.CELEvaluate(ast, resource, time.Now())
+		if evalErr != nil {
+			s.logger.Debug("ttl.cel evaluation error; keeping resource", cleanerlog.Operation("should_delete"), cleanerlog.String("resource", fmt.Sprintf("%s/%s", resource.GetNamespace(), resource.GetName())), cleanerlog.Error(evalErr))
+			return false, ReasonCELError
+		}
+		if expired {
+			return true, ReasonCELExpired
+		}
+		return false, ReasonNotExpired
+	}
+
 	// Calculate expiration time using shared function
 	expirationTime, err := calculateExpirationTimeShared(resource, &policy.Spec.TTL)
 	if err != nil {

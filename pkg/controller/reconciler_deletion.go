@@ -44,6 +44,27 @@ func (r *PolicyReconciler) shouldDelete(resource *unstructured.Unstructured, pol
 		}
 	}
 
+	// Option 5 (CEL): the boolean predicate replaces the clock math (the
+	// delete-time re-check mirrors the evaluation path; fail closed —
+	// an evaluation error keeps the resource).
+	if policy.Spec.TTL.CEL != "" {
+		ast, cErr := cleanerttl.CELCompile(policy.Spec.TTL.CEL)
+		if cErr != nil {
+			r.logger.Error(cErr, "ttl.cel failed to compile at delete-time re-check; keeping resource",
+				cleanerlog.Operation("should_delete"), cleanerlog.String("policy", fmt.Sprintf("%s/%s", policy.Namespace, policy.Name)), cleanerlog.ErrorCode("CEL_COMPILE"))
+			return false, ReasonCELError
+		}
+		expired, evalErr := cleanerttl.CELEvaluate(ast, resource, time.Now())
+		if evalErr != nil {
+			r.logger.Debug("ttl.cel evaluation error at delete-time re-check; keeping resource", cleanerlog.Operation("should_delete"), cleanerlog.String("resource", fmt.Sprintf("%s/%s", resource.GetNamespace(), resource.GetName())), cleanerlog.Error(evalErr))
+			return false, ReasonCELError
+		}
+		if expired {
+			return true, ReasonCELExpired
+		}
+		return false, ReasonNotExpired
+	}
+
 	// Calculate expiration time
 	expirationTime, err := r.calculateExpirationTime(resource, &policy.Spec.TTL)
 	if err != nil {
