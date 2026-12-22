@@ -54,6 +54,13 @@ Truthful caveats (verified, not assumed):
   different kind from wgpolicyk8s PolicyReports, with its own self-pruning bounds); a
   zen-cleaner policy for those would target kind `Report` / apiVersion `openreports.io/v1alpha1`
   and was NOT exercised in this validation.
+- **Trivy's native report TTL comes first**: OPERATOR_VULNERABILITY_SCANNER_REPORT_TTL
+  (Helm `scannerReportTTL`, default 24h) rotates VulnerabilityReports by
+  itself, and a per-report annotation (`trivy-operator.aquasecurity.github.io/report-ttl`)
+  overrides it. If the flat rotation covers your case, use Trivy's TTL and
+  skip trivy-stale-reports.yaml — zen-cleaner is for conditional retention
+  (per-severity, per-workload), report kinds without a native TTL, or
+  orphaned reports whose workload is gone.
 - **Trivy reports in the validation were representative CRs**, not operator-generated scans:
   the scan job could not download the vulnerability DB in the sandbox network, so the
   scan-to-report leg is NOT proven; the CRD shapes and the zen-cleaner deletion behavior on
