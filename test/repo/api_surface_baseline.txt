@@ -322,10 +322,15 @@ internal/scan type TransportError
 internal/scan type UsageError
 internal/scan var RecipeKinds
 internal/ttl func CELCompile
+internal/ttl func CELContractHash
 internal/ttl func CELEvaluate
+internal/ttl func CELEvaluateWithEvidence
 internal/ttl func CalculateExpirationTime
+internal/ttl func CurrentCELContract
 internal/ttl func IsCELTTL
 internal/ttl func IsExpired
+internal/ttl type CELContract
+internal/ttl type CELVerdict
 internal/ttl type Config
 internal/ttl type Spec
 internal/ttl var ErrCELCompile
