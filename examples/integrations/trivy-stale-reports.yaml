@@ -1,5 +1,14 @@
 # Trivy Operator: prune stale VulnerabilityReports (etcd/API bloat control).
 #
+# NATIVE TTL FIRST: Trivy Operator ships its own report rotation —
+# OPERATOR_VULNERABILITY_SCANNER_REPORT_TTL (Helm: scannerReportTTL),
+# default 24h, deletes and regenerates reports on expiry; "" disables it.
+# If that rotation covers your case, use it and skip this policy.
+# zen-cleaner adds what a flat TTL cannot express: conditional retention
+# (e.g. keep findings on apps still scanned daily, prune the rest), other
+# report kinds without a native TTL, and orphaned reports whose workload
+# is gone.
+#
 # Trivy Operator regenerates VulnerabilityReports on every scan cycle; this
 # policy ages out reports whose last scan is older than 7 days. The TTL is
 # relative to the report's own `report.updateTimestamp` (RFC3339), so a
