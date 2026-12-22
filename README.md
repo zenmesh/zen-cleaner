@@ -246,8 +246,9 @@ guard that fails CI if the real-API tests skip.
 
 ## TTL modes
 
-Four TTL modes — fixed, field-based, mapped, relative (details in the
-[User Guide](docs/USER_GUIDE.md)):
+Five TTL modes — fixed, field-based, mapped, relative, and the CEL
+expiry predicate (details in the [User Guide](docs/USER_GUIDE.md) and
+[docs/API_REFERENCE.md](docs/API_REFERENCE.md)):
 
 ```yaml
 ttl:
@@ -273,6 +274,41 @@ ttl:
   relativeTo: "status.lastProcessedAt" # relative: from any timestamp field
   secondsAfter: 86400
 ```
+
+### Conditional retention — the fifth mode: `ttl.cel`
+
+When the decision needs the resource's *content*, not just a clock, the
+fifth TTL mode is a **CEL predicate**: TRUE collects the resource, FALSE
+keeps it, and an evaluation error KEEPS it (fail closed — the error
+surfaces through the policy's refusal classes, never silently). The
+predicate compiles at policy validation: a syntax error, an unknown name,
+or a non-boolean output rejects the policy before it ever runs. It
+evaluates under a cost limit (a trip keeps the resource and reports), and
+it runs **only on resources the policy already matched** — selectors and
+conditions apply first, so a predicate can never widen what a policy
+considers for deletion.
+
+```yaml
+# Conditional retention over zen-meerkat's ThreatEvent records:
+# collect only when the advisory is NOT KEV-listed, its composite risk
+# score is below 70, AND the collector has not seen it again for 90 days.
+# An advisory still being fed never ages out; an actively-exploited one
+# is never collected by this rule.
+ttl:
+  cel: |
+    resource.spec.isKev == false &&
+    resource.spec.riskScore < 70 &&
+    timestamp(string(resource.metadata.annotations["meerkat.zen-mesh.io/last-seen-at"]))
+      < now - duration("2160h")
+```
+
+Grammar notes: the predicate sees `resource` (the matched resource as a
+dynamic map — field-select syntax, null propagates on missing keys) and
+`now` (the evaluation timestamp). Values read from the dynamic map are
+typed `dyn` — builtin conversions need the explicit cast
+(`timestamp(string(...))`, `int(...)`, `double(...)`); a cast failure is
+an evaluation error (keep). Details:
+[docs/API_REFERENCE.md](docs/API_REFERENCE.md#option-5-cel-expiry-predicate).
 
 ## Security-stack integrations
 

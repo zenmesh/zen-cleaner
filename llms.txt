@@ -1,6 +1,21 @@
 # zen-cleaner — AI Discovery Index
 
-> Declarative Kubernetes cleanup controller. Define `ZenCleanerPolicy` objects (API group `cleaner.zen-mesh.io`) (TTL, selectors, dry-run, rate limits) and let zen-cleaner delete matching resources safely.
+> Declarative Kubernetes cleanup controller. Define `ZenCleanerPolicy` objects (API group `cleaner.zen-mesh.io`) (TTL — five modes including a CEL expiry predicate, selectors, dry-run, rate limits) and let zen-cleaner delete matching resources safely.
+
+## Conditional retention (ttl.cel)
+
+The fifth TTL mode is a **CEL expiry predicate**: TRUE collects the resource, FALSE keeps it, an evaluation error KEEPS it (fail closed, reported through the policy's `cel_eval_error` refusal class). Compiled and type-checked at policy validation (boolean-only output — a broken predicate rejects the policy before it runs); evaluated under a cost limit (a trip keeps the resource); runs only on resources the policy already matched (selectors and conditions apply first — a predicate can never widen what a policy considers for deletion). Variables: `resource` (the matched resource as a dynamic map — field-select syntax, null propagates) and `now` (the evaluation timestamp). Dynamic-map values are typed `dyn`: builtin conversions need the explicit cast (`timestamp(string(...))`, `int(...)`, `double(...)`). Example — conditional retention over zen-meerkat ThreatEvents (collect only when NOT KEV-listed AND risk score < 70 AND unseen for 90 days):
+
+```yaml
+ttl:
+  cel: |
+    resource.spec.isKev == false &&
+    resource.spec.riskScore < 70 &&
+    timestamp(string(resource.metadata.annotations["meerkat.zen-mesh.io/last-seen-at"]))
+      < now - duration("2160h")
+```
+
+Reference: docs/API_REFERENCE.md ("Option 5: CEL expiry predicate"); the contract is shared with the fleet SDK's celexpiry capability and its hash guards the drift between the implementations.
 >
 > Apache-2.0 · OSS · Go · Kubernetes controller-runtime
 
