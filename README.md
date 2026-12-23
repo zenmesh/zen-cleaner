@@ -280,7 +280,15 @@ ttl:
 When the decision needs the resource's *content*, not just a clock, the
 fifth TTL mode is a **CEL predicate**: TRUE collects the resource, FALSE
 keeps it, and an evaluation error KEEPS it (fail closed — the error
-surfaces through the policy's refusal classes, never silently). The
+surfaces through the policy's refusal classes, never silently).
+
+> **Release note:** the CEL mode is on `main` and ships in the NEXT
+> release. The released chart (0.1.28) does not carry it — the
+> `zencleanerpolicies` CRD in the released `crds/` has no `ttl.cel`, and
+> the released controller ignores it. Helm does not upgrade CRDs from
+> `crds/` on `helm upgrade` — the upgrade needs the explicit CRD apply.
+
+The
 predicate compiles at policy validation: a syntax error, an unknown name,
 or a non-boolean output rejects the policy before it ever runs. It
 evaluates under a cost limit (a trip keeps the resource and reports), and
