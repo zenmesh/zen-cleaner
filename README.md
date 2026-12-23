@@ -153,8 +153,8 @@ them. A read-write MCP is explicitly not planned without proper auth.
 One command, anonymously — no account, no clone:
 
 ```bash
-scripts/verify-release.sh 0.1.28           # human-readable summary
-scripts/verify-release.sh 0.1.28 --json    # machine-readable (per-check pass/fail)
+scripts/verify-release.sh 0.1.29           # human-readable summary
+scripts/verify-release.sh 0.1.29 --json    # machine-readable (per-check pass/fail)
 ```
 
 The released artifacts prove themselves: archive hashes against
@@ -176,7 +176,7 @@ policy below targets ConfigMaps; Jobs are the other default-validated kind):
 
 ```bash
 helm upgrade --install zen-cleaner \
-  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.28 \
+  oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.29 \
   --namespace zen-cleaner-system --create-namespace \
   --set rbac.targetKinds[0].group=batch --set rbac.targetKinds[0].resource=jobs \
   --set-string rbac.targetKinds[1].group= --set-string rbac.targetKinds[1].resource=configmaps \
@@ -282,11 +282,11 @@ fifth TTL mode is a **CEL predicate**: TRUE collects the resource, FALSE
 keeps it, and an evaluation error KEEPS it (fail closed — the error
 surfaces through the policy's refusal classes, never silently).
 
-> **Release note:** the CEL mode is on `main` and ships in the NEXT
-> release. The released chart (0.1.28) does not carry it — the
-> `zencleanerpolicies` CRD in the released `crds/` has no `ttl.cel`, and
-> the released controller ignores it. Helm does not upgrade CRDs from
-> `crds/` on `helm upgrade` — the upgrade needs the explicit CRD apply.
+> **Upgrade note:** the CEL mode ships in 0.1.29. The released 0.1.28 and
+> earlier do not carry it. `helm upgrade` does NOT upgrade CRDs from
+> `crds/` — apply the new CRD explicitly before (or with) the upgrade:
+> `kubectl apply -f https://github.com/zenmesh/zen-cleaner/releases/download/0.1.29/zen-cleaner.yaml`
+> (or from the chart's `crds/` directory).
 
 The
 predicate compiles at policy validation: a syntax error, an unknown name,
