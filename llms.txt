@@ -2,6 +2,16 @@
 
 > Declarative Kubernetes cleanup controller. Define `ZenCleanerPolicy` objects (API group `cleaner.zen-mesh.io`) (TTL — five modes including a CEL expiry predicate, selectors, dry-run, rate limits) and let zen-cleaner delete matching resources safely.
 
+## MCP — the scan surface for AI agents
+
+`zen-cleaner mcp serve` (stdio, the Model Context Protocol) exposes exactly three read-only tools, nothing else:
+
+- `scan` — the read-only cluster scan (the `zen-cleaner.scan/v1` JSON; ConfigMaps and Secrets are listed metadata-only — their values are never received)
+- `explain_candidate` — why one object grades the way it does: exclusion status, owner, age vs the TTL, terminal state, the reference checks and their limits
+- `emit_policy` — dryRun-only `ZenCleanerPolicy` YAML as text (one per kind+namespace; selectors never broader than the scan). `dryRun: true` is unconditional — no input removes it, and the tool never applies anything.
+
+There is no delete/patch/apply path in this server; the agent's authority is exactly the operator's RBAC — the server adds no privilege of its own. Read the report, emit with `--emit-policy`, apply with `kubectl`, and leave every `dryRun` flip to a human. Client config (Claude Desktop / any MCP client): `{"mcpServers": {"zen-cleaner": {"command": "zen-cleaner", "args": ["mcp", "serve"]}}}`.
+
 ## Conditional retention (ttl.cel)
 
 The fifth TTL mode is a **CEL expiry predicate**: TRUE collects the resource, FALSE keeps it, an evaluation error KEEPS it (fail closed, reported through the policy's `cel_eval_error` refusal class). RELEASE STATUS: ships in 0.1.29 (the prior 0.1.28 does not carry it; Helm does not upgrade CRDs from crds/ — the upgrade needs the explicit CRD apply). Compiled and type-checked at policy validation (boolean-only output — a broken predicate rejects the policy before it runs); evaluated under a cost limit (a trip keeps the resource); runs only on resources the policy already matched (selectors and conditions apply first — a predicate can never widen what a policy considers for deletion). Variables: `resource` (the matched resource as a dynamic map — field-select syntax, null propagates) and `now` (the evaluation timestamp). Dynamic-map values are typed `dyn`: builtin conversions need the explicit cast (`timestamp(string(...))`, `int(...)`, `double(...)`). Example — conditional retention over zen-meerkat ThreatEvents (collect only when NOT KEV-listed AND risk score < 70 AND unseen for 90 days):
