@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.29] — 2026-12-23
+
+### Added
+
+- **CEL expiry predicate — the fifth TTL mode** (#151, #152): `ttl.cel` is a boolean expiry predicate evaluated per matched resource (TRUE collects, FALSE keeps, an evaluation error KEEPS + reports `cel_eval_error` — fail closed). Mutually exclusive with the other TTL options; compiled and type-checked at policy validation (boolean-only output — a broken predicate rejects the policy before it runs); evaluated under a cost limit (the contract default 1,000,000 — a trip keeps the resource); runs only on resources the policy already matched (selectors and conditions apply first — a predicate can never widen what a policy considers for deletion). The grammar: `resource` (the matched resource as a dynamic map) + `now` (the evaluation timestamp); dynamic-map values are typed `dyn` — builtin conversions need the explicit cast (`timestamp(string(...))`). The explainability evidence (the verdict, the cost, the duration, the expression+contract hashes) surfaces in the dry-run logs per candidate.
+
+- **The CEL contract + the drift guard**: the contract (the grammar, the verdict rules, the cost law) is declared in code with its sha256 hash — the same contract the fleet SDK's `celexpiry` capability declares; the implementations are intentionally duplicated (OSS vs the private SDK) and the hash makes the drift known. The conformance cases (the fixed expression→verdict table) mirror the SDK side.
+
+### Upgrade note
+
+- **The CRD changed** (`ttl.cel`): `helm upgrade` does NOT upgrade CRDs from `crds/` — apply the new CRD explicitly:
+  `kubectl apply -f https://github.com/zenmesh/zen-cleaner/releases/download/0.1.29/zen-cleaner.yaml` (the full manifest ships with the release), or apply the chart's `crds/` directory first. Policies with `ttl.cel` fail closed (never run) on a controller/CRD without the mode.
+
 ## [0.1.28] — 2026-12-18
 
 ### Added

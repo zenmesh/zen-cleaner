@@ -4,7 +4,7 @@
 
 ## Conditional retention (ttl.cel)
 
-The fifth TTL mode is a **CEL expiry predicate**: TRUE collects the resource, FALSE keeps it, an evaluation error KEEPS it (fail closed, reported through the policy's `cel_eval_error` refusal class). RELEASE STATUS: on main, ships in the next release — the released chart 0.1.28 does NOT carry ttl.cel (its CRD has no such field and its controller ignores it; Helm does not upgrade CRDs from crds/ — the upgrade needs the explicit CRD apply). Compiled and type-checked at policy validation (boolean-only output — a broken predicate rejects the policy before it runs); evaluated under a cost limit (a trip keeps the resource); runs only on resources the policy already matched (selectors and conditions apply first — a predicate can never widen what a policy considers for deletion). Variables: `resource` (the matched resource as a dynamic map — field-select syntax, null propagates) and `now` (the evaluation timestamp). Dynamic-map values are typed `dyn`: builtin conversions need the explicit cast (`timestamp(string(...))`, `int(...)`, `double(...)`). Example — conditional retention over zen-meerkat ThreatEvents (collect only when NOT KEV-listed AND risk score < 70 AND unseen for 90 days):
+The fifth TTL mode is a **CEL expiry predicate**: TRUE collects the resource, FALSE keeps it, an evaluation error KEEPS it (fail closed, reported through the policy's `cel_eval_error` refusal class). RELEASE STATUS: ships in 0.1.29 (the prior 0.1.28 does not carry it; Helm does not upgrade CRDs from crds/ — the upgrade needs the explicit CRD apply). Compiled and type-checked at policy validation (boolean-only output — a broken predicate rejects the policy before it runs); evaluated under a cost limit (a trip keeps the resource); runs only on resources the policy already matched (selectors and conditions apply first — a predicate can never widen what a policy considers for deletion). Variables: `resource` (the matched resource as a dynamic map — field-select syntax, null propagates) and `now` (the evaluation timestamp). Dynamic-map values are typed `dyn`: builtin conversions need the explicit cast (`timestamp(string(...))`, `int(...)`, `double(...)`). Example — conditional retention over zen-meerkat ThreatEvents (collect only when NOT KEV-listed AND risk score < 70 AND unseen for 90 days):
 
 ```yaml
 ttl:
@@ -22,7 +22,7 @@ Reference: docs/API_REFERENCE.md ("Option 5: CEL expiry predicate"); the contrac
 **Source:** https://github.com/zenmesh/zen-cleaner  
 **Docs:** https://github.com/zenmesh/zen-cleaner/tree/main/docs  
 **License:** Apache-2.0  
-**Version:** 0.1.28 (Helm chart `0.1.28`, image digest-bound; released 2026-12-18)
+**Version:** 0.1.29 (Helm chart `0.1.29`, image digest-bound)
 - Release provenance is verifiable with one anonymous command: `scripts/verify-release.sh <version>` (archive hashes, image digest, keyless signature, SBOM attestation, source commit)
 
 ## Quick links

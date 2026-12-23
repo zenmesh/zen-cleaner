@@ -444,10 +444,15 @@ internal/scan type TransportError struct{}
 internal/scan type UsageError struct{}
 internal/scan var RecipeKinds (ast: <nil>)
 internal/ttl func CELCompile func(string)(*cel.Ast,error)
+internal/ttl func CELContractHash func()(string)
 internal/ttl func CELEvaluate func(*cel.Ast,*unstructured.Unstructured,time.Time)(bool,error)
+internal/ttl func CELEvaluateWithEvidence func(*cel.Ast,*unstructured.Unstructured,time.Time)(CELVerdict)
 internal/ttl func CalculateExpirationTime func(*unstructured.Unstructured,*Spec)(time.Time,error)
+internal/ttl func CurrentCELContract func()(CELContract)
 internal/ttl func IsCELTTL func(string)(bool)
 internal/ttl func IsExpired func(*unstructured.Unstructured,*Spec)(bool,error)
+internal/ttl type CELContract struct{DefaultCostLimit:uint64,GrammarNotes:[]string,Name:string,Variables:[]string,VerdictRules:[]string}
+internal/ttl type CELVerdict struct{ContractHash:string,Cost:uint64,Error:string,Expired:bool,ExprHash:string,TookNs:int64}
 internal/ttl type Config Spec
 internal/ttl type Spec struct{Default:*int64,FieldPath:string,Mappings:map[string]int64,RelativeTo:string,SecondsAfter:*int64,SecondsAfterCreation:*int64}
 internal/ttl var ErrCELCompile (ast: <nil>)
