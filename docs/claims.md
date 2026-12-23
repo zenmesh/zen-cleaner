@@ -28,7 +28,7 @@ The following matrix has been validated with real deletion confirmed via control
 | Field-based dynamic (`fieldPath`: int64) | ✅ kind, k3d | — | — | — | — |
 | Mapped (`fieldPath` + `mappings`) | ✅ kind, k3d | ✅ kind, k3d | ✅ kind | ✅ kind | ✅ kind |
 | Relative (`relativeTo` + `secondsAfter`) | ✅ kind, k3d | — | — | — | — |
-| CEL (`cel`) | unit-tested (compile rejection, the negative controls, fail-closed eval errors); cluster validation pending | — | — | — | — |
+| CEL (`cel`) | unit-tested (compile rejection, the negative controls, fail-closed eval errors); NOT yet in any release (0.1.28 predates it — the released CRD/controller ignore ttl.cel); cluster validation pending | — | — | — | — |
 
 See `docs/evidence/kubernetes/v1.36/kind.md` and `docs/evidence/kubernetes/v1.36/k3d.md` for full matrix detail.
 
