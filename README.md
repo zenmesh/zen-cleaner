@@ -285,8 +285,8 @@ surfaces through the policy's refusal classes, never silently).
 > **Upgrade note:** the CEL mode ships in 0.1.29. The released 0.1.28 and
 > earlier do not carry it. `helm upgrade` does NOT upgrade CRDs from
 > `crds/` — apply the new CRD explicitly before (or with) the upgrade:
-> `kubectl apply -f https://github.com/zenmesh/zen-cleaner/releases/download/0.1.29/zen-cleaner.yaml`
-> (or from the chart's `crds/` directory).
+> `helm show crds oci://ghcr.io/zenmesh/charts/zen-cleaner --version 0.1.29 | kubectl apply -f -`
+> (or extract them from the chart's `crds/` directory).
 
 The
 predicate compiles at policy validation: a syntax error, an unknown name,
@@ -338,6 +338,8 @@ links, and troubleshooting:
 
 ## Advanced install
 
+- **From the release (turnkey):** `helm install zen-cleaner oci://ghcr.io/zenmesh/charts/zen-cleaner --version <version> --namespace zen-cleaner-system --create-namespace --set rbac.deleteNamespaces[0]=<targets>`
+  (the released chart pins the image by digest; the equivalent chart tarball rides each release under `releases/download/<version>/`). The chart authorizes **only** `rbac.targetKinds` (default: `batch/jobs`) and deletes **only** in `rbac.deleteNamespaces` — list every target kind and namespace, or the controller cannot act on them.
 - **From a clone (development / air-gapped):**
   `helm install zen-cleaner ./deploy/helm/zen-cleaner --namespace zen-cleaner-system --create-namespace --set image.tag=<version> --set rbac.deleteNamespaces[0]=default`
   (pin by digest once chosen: `--set image.digest=sha256:…` — the digest wins over the tag).
