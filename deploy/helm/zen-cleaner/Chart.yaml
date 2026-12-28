@@ -2,7 +2,7 @@ apiVersion: v2
 name: zen-cleaner
 description: Zen Cleaner - declarative Kubernetes garbage collection controller (policy-driven, dry-run first, default-deny RBAC)
 type: application
-version: 0.1.29
+version: 0.1.30
 appVersion: "0.1.29"
 # Truthful, public project metadata. No HA/SOC2/production-qualification claim
 # is made: this is a 0.x community project (see RELEASING.md).
@@ -26,19 +26,12 @@ annotations:
   # rejects unquoted strings containing {}:[],&*#?|-<>=!%@ (chart versions
   # through 0.1.21 predate this and are not indexed on Artifact Hub).
   artifacthub.io/changes: |
-    - kind: added
-      description: "Read-only cluster scan (zen cleaner scan): a policy generator with a report attached — six recipes grade cleanup candidates, Secret and ConfigMap objects are listed metadata-only so their values are never received, and unlistable namespaces are honest skips."
-    - kind: added
-      description: "Policy generation from the scan: --emit-policy writes dryRun-only ZenCleanerPolicy YAML tailored to what exists and --emit-helm-values writes the matching chart allowlists; emitted documents are byte-identical for the same cluster state."
-    - kind: added
-      description: "Operator CLI distribution: the release now ships the zen-cleaner binary for linux, darwin and windows on amd64 and arm64 (checksums included), installable standalone, through the zen dispatcher, or as the krew plugin kubectl zen_cleaner."
-    - kind: added
-      description: "MCP surface for AI agents: `zen-cleaner mcp serve` (stdio) exposes exactly three read-only tools — scan, explain_candidate, emit_policy. No write path exists; emitted policies are always dry-run; ConfigMap and Secret values are never received. Docs: the repository README's MCP section."
-    - kind: fixed
-      description: "The `zen cleaner entitlements get` grammar route refused loudly instead of silently starting the controller: the entitlement posture is not part of the standalone OSS binary (the flag was not carried into the standalone restore)."
     - kind: security
-      description: "Release images are signed keylessly (Sigstore OIDC, identity constrained to this repository's release workflow) and the release fails if the signature or attestation is missing or does not verify."
+      description: "The chart is now PGP-signed: every published chart version ships a provenance file (.prov, verifiable with `helm verify` and `helm pull --verify`) on both the OCI artifact and the release assets, and the signing public key is published in the repository and on keyserver.ubuntu.com so Artifact Hub and operators can verify chart integrity."
   artifacthub.io/license: Apache-2.0
+  artifacthub.io/signKey: |
+    fingerprint: 19C422DFAAEC28CCFFAB80E04ABB38503623CC46
+    url: https://raw.githubusercontent.com/zenmesh/zen-cleaner/main/docs/chart-signing-public.asc
   artifacthub.io/links: |
     - name: source code
       url: https://github.com/zenmesh/zen-cleaner
