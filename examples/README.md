@@ -327,6 +327,19 @@ ttl:
 
 Then verify deletion happens quickly.
 
+### Conditional Retention — run-scoped ConfigMaps (the etcd-fill pattern)
+
+#### [conditional-retention-configmaps/](conditional-retention-configmaps/)
+**Use Case**: Run launchers that package artifacts as ConfigMaps fill etcd one object per run — the retention needs the debugging context, not a flat clock
+
+**Features**:
+- Two predicates: **age-based** (no launcher cooperation) and **label-based** (succeeded runs expire, failed runs stay for debugging)
+- Fail-closed evaluation: an error keeps the resource and reports
+- Scope can never widen: the selectors apply before the predicate
+- Compile-proven: the predicates are exercised by the real compiler in `internal/ttl/example_configmap_test.go`, which loads this directory's YAML files — any drift fails the build
+
+See [conditional-retention-configmaps/README.md](conditional-retention-configmaps/README.md) for the pattern, the honest limits, and the dryRun-first discipline. Ships in 0.1.29+.
+
 ## Customizing Examples
 
 ### Change TTL

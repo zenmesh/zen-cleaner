@@ -1,0 +1,24 @@
+# The label-based variant: collect only the run ConfigMaps the launcher
+# marked as succeeded — a failed run stays for debugging. The "in" guard
+# keeps unlabeled resources by predicate logic (the map-index access on a
+# missing key is an evaluation error, which the contract keeps + reports).
+apiVersion: cleaner.zen-mesh.io/v1alpha1
+kind: ZenCleanerPolicy
+metadata:
+  name: conditional-retention-configmaps-label-based
+  namespace: research   # the policy lives with the records it manages
+spec:
+  targetResource:
+    apiVersion: v1
+    kind: ConfigMap
+    namespace: research
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: research-launcher   # adapt to the real label
+  ttl:
+    cel: |
+      "run.state" in resource.metadata.labels &&
+      resource.metadata.labels["run.state"] == "succeeded" &&
+      timestamp(string(resource.metadata.creationTimestamp)) < now - duration("168h")
+  behavior:
+    dryRun: true   # START HERE: match and report, delete nothing
