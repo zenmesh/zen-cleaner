@@ -124,9 +124,23 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Import the chart signing key (the private keyring helm signs with)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/chart-keys && chmod 700 /tmp/chart-keys
+          printf '%s' "$SIGNING_KEY" | gpg --batch --import
+          # helm's provenance loader reads a BINARY keyring (not the gpg
+          # keybox), so export the just-imported secret key into the legacy
+          # ring file the signing step passes to --keyring. The export is
+          # written with 0600 and removed with its directory at job end.
+          gpg --export-secret-keys 19C422DFAAEC28CCFFAB80E04ABB38503623CC46 > /tmp/chart-keys/secring.gpg
+          chmod 600 /tmp/chart-keys/secring.gpg
+          gpg --batch --fingerprint 19C422DFAAEC28CCFFAB80E04ABB38503623CC46
       - uses: azure/setup-helm@v5
         with:
-          version: v3.16.3
+          version: v3.20.0
       - uses: sigstore/cosign-installer@v3
       - name: Generate SPDX SBOM of the released image
         uses: anchore/sbom-action@v0
@@ -151,11 +165,23 @@ jobs:
           helm lint ./deploy/helm/zen-cleaner
           helm template zen-cleaner ./deploy/helm/zen-cleaner --namespace zen-cleaner-system > /tmp/rendered.yaml
           grep -F "ghcr.io/zenmesh/zen-cleaner@$IMAGE_DIGEST" /tmp/rendered.yaml
-      - name: Package and publish public chart candidate
+      - name: Package, sign and publish public chart candidate
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
         run: |
           set -euo pipefail
           printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          helm package ./deploy/helm/zen-cleaner -d /tmp/chart-out
+          # The passphrase reaches helm through a 0600 temp file, never an
+          # argv or an env exposed to child processes, and is removed before
+          # the step returns.
+          PASSFILE="$(mktemp)"
+          chmod 600 "$PASSFILE"
+          printf '%s' "$SIGNING_PASSPHRASE" > "$PASSFILE"
+          trap 'rm -f "$PASSFILE"' EXIT
+          helm package ./deploy/helm/zen-cleaner \
+            --sign --key "zen@zen-mesh.io" --keyring /tmp/chart-keys/secring.gpg --passphrase-file "$PASSFILE" \
+            -d /tmp/chart-out
+          test -f "/tmp/chart-out/zen-cleaner-$VERSION.tgz.prov" || { echo "::error::provenance file missing after signed package"; exit 1; }
           helm push "/tmp/chart-out/zen-cleaner-$VERSION.tgz" oci://ghcr.io/zenmesh/charts
           cd /tmp/chart-out
           sha256sum "zen-cleaner-$VERSION.tgz" > "zen-cleaner-$VERSION.tgz.sha256"
@@ -202,6 +228,18 @@ jobs:
           python3 scripts/push-artifacthub-metadata.py \
             ghcr.io/zenmesh/charts/zen-cleaner docs/artifacthub-repo.yml \
             "$GITHUB_ACTOR" "$GH_TOKEN"
+      - name: Verify the published chart signature the way a stranger would
+        run: |
+          set -euo pipefail
+          helm show chart "oci://ghcr.io/zenmesh/charts/zen-cleaner" --version "$VERSION"
+          # A fresh keyring holding ONLY the public key committed to this
+          # repository, verifying the signature the registry actually serves.
+          export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"
+          gpg --batch --import docs/chart-signing-public.asc
+          gpg --export 19C422DFAAEC28CCFFAB80E04ABB38503623CC46 > "$GNUPGHOME/pubring.gpg"
+          helm pull --verify --keyring "$GNUPGHOME/pubring.gpg" \
+            "oci://ghcr.io/zenmesh/charts/zen-cleaner" --version "$VERSION"
+          echo "Signed provenance verified (helm pull --verify): oci://ghcr.io/zenmesh/charts/zen-cleaner --version $VERSION" >> "$GITHUB_STEP_SUMMARY"
       - name: Create release and attach chart with checksum
         run: |
           set -euo pipefail
@@ -215,7 +253,7 @@ jobs:
               gh release create "$RELEASE_TAG" --verify-tag --title "Zen Cleaner $VERSION" --notes-file /tmp/notes.md
             fi
           fi
-          gh release upload "$RELEASE_TAG" "/tmp/chart-out/zen-cleaner-$VERSION.tgz" "/tmp/chart-out/zen-cleaner-$VERSION.tgz.sha256" /tmp/chart-out/index.yaml /tmp/chart-out/artifacthub-repo.yml /tmp/sbom.spdx.json
+          gh release upload "$RELEASE_TAG" "/tmp/chart-out/zen-cleaner-$VERSION.tgz" "/tmp/chart-out/zen-cleaner-$VERSION.tgz.prov" "/tmp/chart-out/zen-cleaner-$VERSION.tgz.sha256" /tmp/chart-out/index.yaml /tmp/chart-out/artifacthub-repo.yml /tmp/sbom.spdx.json
           echo "Public Helm repository: https://github.com/$GITHUB_REPOSITORY/releases/latest/download" >> "$GITHUB_STEP_SUMMARY"
           echo "Chart: oci://ghcr.io/zenmesh/charts/zen-cleaner version $VERSION" >> "$GITHUB_STEP_SUMMARY"
 
