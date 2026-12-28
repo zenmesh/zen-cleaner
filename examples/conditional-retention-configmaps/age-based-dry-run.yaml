@@ -1,0 +1,22 @@
+# The age-based variant: collect run-scoped ConfigMaps past a debug window,
+# with no launcher cooperation needed. The label selector assumes the
+# launcher stamps its run artifacts — adapt it to the real label.
+apiVersion: cleaner.zen-mesh.io/v1alpha1
+kind: ZenCleanerPolicy
+metadata:
+  name: conditional-retention-configmaps-age-based
+  namespace: research   # the policy lives with the records it manages
+spec:
+  targetResource:
+    apiVersion: v1
+    kind: ConfigMap
+    namespace: research
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: research-launcher   # adapt to the real label
+  ttl:
+    cel: |
+      timestamp(string(resource.metadata.creationTimestamp))
+        < now - duration("720h")
+  behavior:
+    dryRun: true   # START HERE: match and report, delete nothing
